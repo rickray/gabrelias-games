@@ -29,6 +29,15 @@ The old standalone Bubble Zoo site still works for now: https://rickray.github.i
 
 Every screen, including the home page, has a speaker button (top right) that mutes all sounds and voices. The setting is remembered across visits and across games.
 
+The home page also has an **EN / ES** switch beside the speaker. It picks the narrator's language for every game, and the letter games follow it: in Spanish, C is for *conejito* (bunny) rather than cat. It is remembered on the device, and it is only on the home page so it cannot get flipped mid-game.
+
+### Parent Play Stats
+
+Every game automatically tracks on-device how often it is opened, active play time (pausing if idle for 30 seconds or backgrounded), total taps, and when it was last played. To view the ranked dashboard on the tablet:
+
+- Tap the `"No ads · No accounts · Plays offline"` footer at the bottom of the home screen **5 times** (or press and hold it for 3 seconds), or open `?stats` / `#stats`.
+- Shows all 9 games ranked from most-played to unplayed, with a **Download JSON** button and a two-tap **Reset Stats** button.
+
 ## How it is put together
 
 No build step, no dependencies. Plain files served as-is; every game is one full-screen canvas.
@@ -38,13 +47,14 @@ Shared code lives at the root and every game uses it:
 | File | Job |
 | --- | --- |
 | `js/audio.js` | `GGAudio` — sound effects and the speaking voice |
-| `js/animals.js` | `GGAnimals` — the 16 animals, drawn from shapes, no images |
+| `js/animals.js` | `GGAnimals` — the 16 animals, drawn from shapes, no images, plus the per-language letter tables |
 | `js/scene.js` | `GGScene` — sky, sun, clouds, hills, grass, flowers, particles |
 | `js/shell.js` | `GGShell` — canvas sizing, taps, frame loop, corner buttons |
 | `css/game.css` | the full-screen game skin |
 | `css/controls.css` | the home and speaker buttons |
 | `css/hub.css` | the home page |
-| `voice/` | the spoken lines, baked to audio (see below) |
+| `voice/en/`, `voice/es/` | the spoken lines, baked to audio (see below) |
+| `sounds/` | real animal recordings (public domain / CC0, credited in `sounds/CREDITS.md`) |
 | `tools/bake-voice.mjs` | rebuilds `voice/` |
 
 A game file (`games/<game>/js/game.js`) therefore contains only its own game, and ends with one call:
@@ -67,18 +77,24 @@ GGShell.mount({
 The spoken lines are **not** read by the tablet's text-to-speech. Every line is baked into an audio clip up front by `tools/bake-voice.mjs`, and the games play those. That means one chosen voice on every device instead of whatever the tablet ships, no waiting for a voice list, nothing to fetch, and the words run through the same mixer as the effects.
 
 ```
-python3 -m venv .venv && .venv/bin/pip install edge-tts   # once
-node tools/bake-voice.mjs                                 # Ava, slightly slow
-node tools/bake-voice.mjs --voice en-US-EmmaNeural --rate=-8%
-node tools/bake-voice.mjs --voice Samantha --rate 160     # old compact voice
+python3 -m venv .venv && .venv/bin/pip install edge-tts   # once (keep it updated: old versions get a 403)
+node tools/bake-voice.mjs                                 # both languages
+node tools/bake-voice.mjs --lang es --force               # re-bake one language
+node tools/bake-voice.mjs --lang en --voice en-US-EmmaNeural --rate=-8%
 node tools/bake-voice.mjs --list                          # show the lines, bake nothing
 ```
 
-183 clips, about 1.2 MB of AAC, listed in `voice/index.json`. Sentences are stored as reusable fragments — "The lion wants" plus "a banana", "B is for" plus "bunny" — so Snack Time and ABC Zoo do not need a clip for every combination. `GGAudio.say()` matches a line against the available clips longest-first and plays the pieces back to back.
+English is Ana (`en-US-AnaNeural`, a child's voice); Spanish is Dalia (`es-MX-DaliaNeural`). Both are set in `LANGS` at the top of the baker.
 
-**To use a real human voice** — which is what a 4-year-old actually wants — drop recordings into `voice/raw/` named after the slugs printed by `--list` (`wheres-the-lion.wav`, `yum.wav`, …) and re-run the baker. Recordings always win over synthesis, and you can do them a handful at a time; anything missing stays synthesised.
+Games always build the **English** line (`"Where's the " + name + "?"`), and that string is the key in every language's index. The baker holds each language's wording for the same key, so a game never needs to know which language is on, and Spanish grammar (el/la, cuántos/cuántas) is handled once, in the baker.
 
-Anything a game says that has no clip falls back to the device's own speech synthesis, with the two tablet quirks handled: the voice list arrives asynchronously, and a `speak()` issued in the same tick as `cancel()` is silently dropped.
+183 clips per language, listed in `voice/<lang>/index.json`. Sentences are stored as reusable fragments — "The lion wants" plus "a banana", "B is for" plus "bunny" — so Snack Time and ABC Zoo do not need a clip for every combination. `GGAudio.say()` matches a line against the available clips longest-first and plays the pieces back to back.
+
+**To use a real human voice** — which is what a 4-year-old actually wants — drop recordings into `voice/raw/<lang>/` named after the slugs printed by `--list` (`wheres-the-lion.wav`, `yum.wav`, …) and re-run the baker. Recordings always win over synthesis, and you can do them a handful at a time; anything missing stays synthesised.
+
+There is no fallback to the device's own text-to-speech: a line with no clip is simply not spoken. `tools/verify-games.mjs` checks that every line the games build has clips in both languages, so add new lines to the baker before using them.
+
+Opened straight from disk (`file://`), browsers block `fetch()`, so the pages load the `index.js` twin of each index and play clips through `<audio>` elements. Same voice; it just skips the mixer's reverb and ducking. Served over http(s), everything goes through the mixer.
 
 Speech can queue instead of interrupting: `say(text, { delay: 1400, interrupt: false })` waits for the current line to finish, so a follow-up prompt no longer chops off the middle of a word. Only the newest waiting line is kept, so fast taps cannot build up a backlog. `hush()` stops everything.
 
@@ -90,13 +106,17 @@ Synthesised at run time, so there is nothing to download.
 - Effects are pitched from a C major pentatonic scale, with a few cents of random drift, so repeated taps never sound mechanical and nothing clashes. `sparkle()` and `yum()` climb a step per correct answer in a row; a wrong answer resets the ladder.
 - The voice has its own path — high-passed, with a presence lift so words stay clear on a small speaker — and the effects duck under it. Everything stops the moment the page is hidden or left.
 
-Games call: `pop`, `sparkle`, `yum`, `wiggle`, `bounce`, `toot`, `chug`, `cheer`, `whoosh`, `tap`.
+Games call: `pop`, `sparkle`, `yum`, `wiggle`, `bounce`, `toot`, `chug`, `cheer`, `whoosh`, `tap`, and `animal(name)`.
+
+`animal(name)` plays that animal's call: a real recording from `sounds/` (listed in `sounds/index.json`) for the ones a child knows — roar, quack, moo — and a playful synthesised call for the near-silent ones (bubbles for the fish, a flutter for the butterfly, a hum for the giraffe). Games play it just before the narrator says the animal's name.
 
 ### Look
 
-Everything is drawn with canvas shapes — no image files. `GGScene` paints a layered backdrop (sky, sun with slow rays, parallax clouds, three hill layers, swaying grass and flowers, drifting butterflies) and owns the confetti and sparkle particles. `GGAnimals` draws the cast with gradient shading, outlines, glossy blinking eyes, contact shadows, and small per-animal movement — fluttering wings, tilting ears, a swishing tail.
+Everything is drawn with canvas shapes — no image files — in a glossy "candy toy" style. `GGScene` paints a layered pastel backdrop (sky, sun with slow rays, parallax clouds, three mint hill layers, swaying grass and flowers, drifting butterflies) and owns the confetti and sparkle particles. `GGAnimals` draws the cast as little sitting figures — head, body, paws, tail — with gradient shading, a gloss highlight on every shape, big two-catchlight eyes, contact shadows, and small per-animal movement: fluttering wings, tilting ears, a swishing tail.
 
-Gradients are built once and cached, and nothing uses `ctx.shadowBlur`, which is far too slow for a tablet — soft shadows are gradient ellipses instead. All four games hold 60 fps at 2048×1200.
+`GGAnimals.draw(ctx, name, x, y, scale, t, mood)` takes an optional `mood`; `"happy"` swaps in smiling eyes and an open laughing mouth. Every game uses it for its "you got it" moment.
+
+Gradients are built once and cached, and nothing uses `ctx.shadowBlur`, which is far too slow for a tablet — soft shadows are gradient ellipses instead. All nine games hold 60 fps at 2048×1200.
 
 ## Add another game later
 

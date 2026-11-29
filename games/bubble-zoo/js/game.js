@@ -30,13 +30,7 @@
     { body: "rgba(0,212,200,0.22)", rim: "#7af0ea", band: "rgba(80,230,220,0.28)", shine: "rgba(255,255,255,0.9)" }
   ];
 
-  function rand(a, b) {
-    return a + Math.random() * (b - a);
-  }
-
-  function pick(arr) {
-    return arr[(Math.random() * arr.length) | 0];
-  }
+  var rand = GGScene.rand, pick = GGScene.pick;
 
   function targetCount() {
     var shortSide = Math.min(W, H);
@@ -121,7 +115,8 @@
       sx: 1,
       sy: 1
     });
-    GGAudio.say(name);
+    GGAudio.animal(name);
+    GGAudio.say(name, { delay: 650 });
   }
 
   function spawnBurst(x, y, color) {
@@ -415,7 +410,7 @@
       ctx.save();
       ctx.translate(a.x, a.y);
       ctx.scale(a.sx, a.sy);
-      GGAnimals.draw(ctx, a.name, 0, 0, size / 40, a.t);
+      GGAnimals.draw(ctx, a.name, 0, 0, size / 40, a.t, "happy");
       ctx.restore();
       ctx.globalAlpha = 1;
     }

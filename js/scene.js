@@ -11,7 +11,18 @@
     "#ff5ad5", "#6ed85a", "#fff", "#ff6b6b", "#4ecdc4"
   ];
   var SPARKLE_COLORS = ["#fff6a0", "#ffe14a", "#ff8ad8", "#fff", "#7a6bff", "#a8f0ff"];
-  var FLOWER_COLORS = ["#ff4d9a", "#ff8a1a", "#ffe14a", "#ff5ad5", "#7a5cff", "#ff6b6b"];
+  /* Candy-toy palette: pastel sky, mint hills, glossy sun. */
+  var PAL = {
+    sky: [[0, "#6fbfff"], [0.4, "#a9b8ff"], [0.75, "#ffc2e2"], [0.92, "#ffe2c0"], [1, "#d8f5b0"]],
+    sun: "#fff07a", sunRim: "#ffc94a",
+    hill0: [[0, "#a6ecd0"], [1, "#82dcb8"]], haze: "rgba(220,200,255,0.3)",
+    hill1: [[0, "#6fdcaa"], [1, "#4cc792"]],
+    hill2: [[0, "#5ad39a"], [0.55, "#3dbd84"], [1, "#2aa070"]],
+    crest: "rgba(220,255,230,0.35)",
+    grass: "#1f9a66", leaf: "#3dbd84",
+    flowers: ["#ff5fa8", "#ff9a3d", "#ffe14a", "#b46bff", "#4fc3ff", "#ffffff"],
+    cloud: "rgba(255,255,255,0.97)", cloudShade: "rgba(200,170,255,0.4)"
+  };
 
   function rand(a, b) {
     return a + Math.random() * (b - a);
@@ -19,6 +30,18 @@
 
   function pick(arr) {
     return arr[(Math.random() * arr.length) | 0];
+  }
+
+  /* Fisher-Yates, in place. */
+  function shuffle(arr) {
+    var i, j, t;
+    for (i = arr.length - 1; i > 0; i--) {
+      j = (Math.random() * (i + 1)) | 0;
+      t = arr[i];
+      arr[i] = arr[j];
+      arr[j] = t;
+    }
+    return arr;
   }
 
   function createScene(opts) {
@@ -110,7 +133,7 @@
         f = {
           x: (k + 0.35) * (W / n) + rand(-18, 18),
           y: baseY + rand(H * 0.04, H * 0.16),
-          color: pick(FLOWER_COLORS),
+          color: pick(PAL.flowers),
           s: rand(0.75, 1.35),
           phase: rand(0, TWO_PI),
           petals: 5 + ((Math.random() * 2) | 0)
@@ -158,13 +181,7 @@
       /* Multi-stop sky — cooler zenith, warm near horizon. */
       skyGrad = {
         /* rebuilt with real canvas gradient when draw has a ctx; store stops */
-        stops: [
-          [0, "#2eb7ff"],
-          [0.35, "#7ad8ff"],
-          [0.62, "#c8f0ff"],
-          [0.82, "#ffe9a8"],
-          [1, "#b8e86a"]
-        ]
+        stops: PAL.sky
       };
 
       sunX = W * 0.84;
@@ -184,26 +201,9 @@
       };
 
       /* Hill vertical fills: far → mid → front */
-      hillGrads[0] = {
-        stops: [
-          [0, "#8bc96e"],
-          [1, "#6fa85a"]
-        ],
-        haze: "rgba(180,210,230,0.28)"
-      };
-      hillGrads[1] = {
-        stops: [
-          [0, "#6ed85a"],
-          [1, "#4fb83e"]
-        ]
-      };
-      hillGrads[2] = {
-        stops: [
-          [0, "#5ec64a"],
-          [0.55, "#4aad38"],
-          [1, "#3d9630"]
-        ]
-      };
+      hillGrads[0] = { stops: PAL.hill0, haze: PAL.haze };
+      hillGrads[1] = { stops: PAL.hill1 };
+      hillGrads[2] = { stops: PAL.hill2 };
     }
 
     /* Canvas gradients must bind to a ctx — build on first draw after resize. */
@@ -334,14 +334,14 @@
       var bob = y;
 
       /* Soft underside (blue-grey). */
-      ctx.fillStyle = "rgba(170,190,210,0.35)";
+      ctx.fillStyle = PAL.cloudShade;
       ctx.beginPath();
       ctx.ellipse(x + 8 * s, bob + 10 * s, 30 * s, 14 * s, 0, 0, TWO_PI);
       ctx.ellipse(x + 36 * s, bob + 12 * s, 26 * s, 12 * s, 0, 0, TWO_PI);
       ctx.fill();
 
       /* Main lobes — brighter top. */
-      ctx.fillStyle = "rgba(255,255,255,0.94)";
+      ctx.fillStyle = PAL.cloud;
       ctx.beginPath();
       ctx.arc(x, bob, 22 * s, 0, TWO_PI);
       ctx.arc(x + 26 * s, bob - 10 * s, 30 * s, 0, TWO_PI);
@@ -375,7 +375,7 @@
       ctx.translate(g.x, g.y);
       ctx.rotate(sway);
       ctx.scale(g.s, g.s);
-      ctx.strokeStyle = "#2f8a28";
+      ctx.strokeStyle = PAL.grass;
       ctx.lineWidth = 2.5;
       ctx.lineCap = "round";
       for (j = 0; j < g.blades; j++) {
@@ -399,7 +399,7 @@
       ctx.scale(f.s, f.s);
 
       /* Stem */
-      ctx.strokeStyle = "#2f8a28";
+      ctx.strokeStyle = PAL.grass;
       ctx.lineWidth = 3;
       ctx.lineCap = "round";
       ctx.beginPath();
@@ -408,7 +408,7 @@
       ctx.stroke();
 
       /* Leaf */
-      ctx.fillStyle = "#4aad38";
+      ctx.fillStyle = PAL.leaf;
       ctx.beginPath();
       ctx.ellipse(6, 14, 7, 3.5, 0.5, 0, TWO_PI);
       ctx.fill();
@@ -533,11 +533,11 @@
       /* Disc */
       ctx.beginPath();
       ctx.arc(sunX, sunY, sunR, 0, TWO_PI);
-      ctx.fillStyle = "#ffe14a";
+      ctx.fillStyle = PAL.sun;
       ctx.fill();
       ctx.beginPath();
       ctx.arc(sunX, sunY, sunR, 0, TWO_PI);
-      ctx.strokeStyle = "#f0c020";
+      ctx.strokeStyle = PAL.sunRim;
       ctx.lineWidth = Math.max(2, sunR * 0.06);
       ctx.stroke();
 
@@ -598,7 +598,7 @@
       ctx.quadraticCurveTo(W * 0.75, groundYpx + H * 0.08 + 10, W * 0.5, groundYpx + 10);
       ctx.quadraticCurveTo(W * 0.25, groundYpx - H * 0.08 + 10, 0, groundYpx + 10);
       ctx.closePath();
-      ctx.fillStyle = "rgba(180,240,120,0.22)";
+      ctx.fillStyle = PAL.crest;
       ctx.fill();
 
       for (j = 0; j < grass.length; j++) {
@@ -721,6 +721,9 @@
   }
 
   global.GGScene = {
-    create: createScene
+    create: createScene,
+    rand: rand,
+    pick: pick,
+    shuffle: shuffle
   };
 })(window);

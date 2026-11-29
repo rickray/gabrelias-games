@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
+import vm from "node:vm";
 
 const root = process.cwd();
 console.log("Starting verification in", root);
@@ -17,13 +18,9 @@ const jsFiles = [
   "games/snack-time/js/game.js",
   "games/hide-and-seek/js/game.js",
   "games/zoo-train/js/game.js",
-  "games/abc-zoo/js/animals.js",
   "games/abc-zoo/js/game.js",
-  "games/zoo-count/js/animals.js",
   "games/zoo-count/js/game.js",
-  "games/letter-pop/js/animals.js",
   "games/letter-pop/js/game.js",
-  "games/which-box/js/animals.js",
   "games/which-box/js/game.js",
   "games/color-mix/js/game.js"
 ];
@@ -111,89 +108,47 @@ for (const g of games) {
 }
 console.log("✓ sw.js cache list contains all games and JS files.");
 
-// 5. Letter & Animal mapping validation
-const validLetters = ["B", "C", "D", "E", "F", "G", "L", "M", "O", "P", "T"];
-const expectedMapping = {
-  B: ["bunny", "bee", "butterfly"],
-  C: ["cat"],
-  D: ["duck"],
-  E: ["elephant"],
-  F: ["frog", "fish"],
-  G: ["giraffe"],
-  L: ["lion"],
-  M: ["monkey"],
-  O: ["owl"],
-  P: ["panda", "penguin", "pig"],
-  T: ["turtle"]
+// 4b. The stats roster in shell.js must name every game, so none goes untracked
+const shellContent = fs.readFileSync(path.join(root, "js/shell.js"), "utf8");
+for (const g of games) {
+  const id = g.replace("games/", "");
+  if (!shellContent.includes(`id: "${id}"`)) {
+    throw new Error(`js/shell.js GAMES list missing "${id}"`);
+  }
+}
+console.log("✓ shell.js stats roster names all games.");
+
+// 5. Letter tables: every letter pairs only with animals whose name starts
+//    with it, in each language. The tables live in js/animals.js.
+const animalsSandbox = { window: {} };
+vm.runInNewContext(fs.readFileSync(path.join(root, "js/animals.js"), "utf8"), animalsSandbox);
+const LETTERS = animalsSandbox.window.GGAnimals.LETTERS;
+const ES_NAMES = {
+  lion: "león", elephant: "elefante", giraffe: "jirafa", penguin: "pingüino",
+  frog: "rana", panda: "panda", bunny: "conejito", fish: "pez", owl: "búho",
+  pig: "cerdito", duck: "pato", cat: "gato", butterfly: "mariposa",
+  turtle: "tortuga", bee: "abeja", monkey: "mono"
 };
-
-for (const [letter, anims] of Object.entries(expectedMapping)) {
-  for (const a of anims) {
-    if (!a.toUpperCase().startsWith(letter)) {
-      throw new Error(`Animal ${a} does not start with letter ${letter}!`);
-    }
-  }
-}
-console.log("✓ Letter to animal mapping strictly validated.");
-
-// 6. Baked voice must cover the four learning games (tablet TTS is the fallback,
-//    and on Fire/Silk it is often silent).
-const voiceIndexPath = path.join(root, "voice/index.json");
-if (!fs.existsSync(voiceIndexPath)) {
-  throw new Error("Missing voice/index.json");
-}
-const voiceIndex = JSON.parse(fs.readFileSync(voiceIndexPath, "utf8"));
-const clips = voiceIndex.clips || {};
-const requiredLines = [
-  "B is for",
-  "M is for",
-  "Find the M",
-  "That's P",
-  "How many lions?",
-  "How many butterflies?",
-  "How many fish?",
-  "Three!",
-  "That's 2",
-  "Find the 1",
-  "Car 2 is full",
-  "All aboard!",
-  "monkey",
-  "bunny"
-];
-for (const line of requiredLines) {
-  if (!clips[line]) {
-    throw new Error(`voice/index.json missing clip for "${line}"`);
-  }
-  const clipFile = path.join(root, "voice", clips[line]);
-  if (!fs.existsSync(clipFile)) {
-    throw new Error(`Missing voice file ${clips[line]} for "${line}"`);
-  }
-}
-console.log("✓ Learning-game voice clips are present.");
-
-function segment(text) {
-  const keys = Object.keys(clips).sort((a, b) => b.length - a.length);
-  let rest = text;
-  const files = [];
-  while (rest.length) {
-    if (rest.charAt(0) === " ") {
-      rest = rest.slice(1);
-      continue;
-    }
-    let hit = null;
-    for (const key of keys) {
-      if (rest.length >= key.length && rest.slice(0, key.length) === key) {
-        hit = key;
-        break;
+const allAnimals = animalsSandbox.window.GGAnimals.names;
+for (const lang of ["en", "es"]) {
+  const seen = new Set();
+  for (const [letter, anims] of Object.entries(LETTERS[lang])) {
+    for (const a of anims) {
+      const word = lang === "es" ? ES_NAMES[a] : a;
+      if (!word.toUpperCase().startsWith(letter)) {
+        throw new Error(`${lang}: ${a} (${word}) does not start with ${letter}`);
       }
+      seen.add(a);
     }
-    if (!hit) return null;
-    files.push(clips[hit]);
-    rest = rest.slice(hit.length);
   }
-  return files.length ? files : null;
+  if (lang === "es" && seen.size !== allAnimals.length) {
+    throw new Error("es letter table should cover every animal");
+  }
 }
+console.log("✓ Letter to animal mapping validated in English and Spanish.");
 
+// 6. Baked voice must cover every line the learning games build, in both
+//    languages; there is no device-voice fallback, so a missing clip is silence.
 function pluralAnimal(name) {
   if (name === "butterfly") return "butterflies";
   if (name === "bunny") return "bunnies";
@@ -201,34 +156,89 @@ function pluralAnimal(name) {
   return name + "s";
 }
 
-const spoken = [];
-for (const [letter, anims] of Object.entries(expectedMapping)) {
-  spoken.push("Find the " + letter);
-  spoken.push("That's " + letter);
-  spoken.push(letter + " is for");
-  for (const a of anims) spoken.push(letter + " is for " + a);
+function makeSegment(clips) {
+  const keys = Object.keys(clips).sort((a, b) => b.length - a.length);
+  return function segment(text) {
+    let rest = text;
+    const files = [];
+    while (rest.length) {
+      if (rest.charAt(0) === " ") {
+        rest = rest.slice(1);
+        continue;
+      }
+      let hit = null;
+      for (const key of keys) {
+        if (rest.length >= key.length && rest.slice(0, key.length) === key) {
+          hit = key;
+          break;
+        }
+      }
+      if (!hit) return null;
+      files.push(clips[hit]);
+      rest = rest.slice(hit.length);
+    }
+    return files.length ? files : null;
+  };
 }
-for (const a of Object.values(expectedMapping).flat()) {
-  spoken.push(a);
-  spoken.push("That's the " + a);
-  spoken.push("How many " + pluralAnimal(a) + "?");
-}
-for (const n of [1, 2, 3, 4, 5]) {
-  spoken.push(["", "One", "Two", "Three", "Four", "Five"][n] + "!");
-  spoken.push("That's " + n);
-}
-for (const n of [1, 2, 3]) {
-  spoken.push("Find the " + n);
-  spoken.push("Car " + n + " is full");
-}
-spoken.push("All aboard!");
 
-for (const line of spoken) {
-  if (!segment(line)) {
-    throw new Error(`No baked clip coverage for spoken line "${line}"`);
+for (const lang of ["en", "es"]) {
+  const indexPath = path.join(root, "voice", lang, "index.json");
+  if (!fs.existsSync(indexPath)) throw new Error(`Missing voice/${lang}/index.json`);
+  const clips = JSON.parse(fs.readFileSync(indexPath, "utf8")).clips || {};
+  for (const file of new Set(Object.values(clips))) {
+    if (!fs.existsSync(path.join(root, "voice", lang, file))) {
+      throw new Error(`Missing voice file ${lang}/${file}`);
+    }
+  }
+  const segment = makeSegment(clips);
+  const spoken = [];
+  for (const [letter, anims] of Object.entries(LETTERS[lang])) {
+    spoken.push("Find the " + letter, "That's " + letter);
+    for (const a of anims) spoken.push(letter + " is for " + a);
+  }
+  for (const a of allAnimals) {
+    spoken.push(a, "That's the " + a, "How many " + pluralAnimal(a) + "?",
+      "Where's the " + a + "?", "You found the " + a + "!", "I'm the " + a + "!",
+      "The " + a + " wants a banana");
+  }
+  for (const n of [1, 2, 3, 4, 5]) {
+    spoken.push(["", "One", "Two", "Three", "Four", "Five"][n] + "!", "That's " + n);
+  }
+  for (const n of [1, 2, 3]) spoken.push("Find the " + n, "Car " + n + " is full");
+  spoken.push("All aboard!", "Yum!", "That's a banana");
+  for (const line of spoken) {
+    if (!segment(line)) throw new Error(`${lang}: no baked clip for "${line}"`);
+  }
+  console.log(`✓ ${spoken.length} ${lang} spoken lines match baked clips.`);
+}
+
+// 7. Every animal makes a sound: a recording in sounds/ or a synthesised call.
+const soundIndexAll = JSON.parse(fs.readFileSync(path.join(root, "sounds/index.json"), "utf8"));
+const soundIndex = soundIndexAll.sounds;
+const audioSrc = fs.readFileSync(path.join(root, "js/audio.js"), "utf8");
+for (const a of allAnimals) {
+  if (soundIndex[a]) {
+    if (!fs.existsSync(path.join(root, "sounds", soundIndex[a]))) throw new Error(`Missing sounds/${soundIndex[a]}`);
+  } else if (!new RegExp("\\n    " + a + ": function \\(t\\)").test(audioSrc)) {
+    throw new Error(`${a} has no recording and no synthesised call`);
   }
 }
-console.log(`✓ ${spoken.length} learning-game spoken lines match baked clips.`);
+// The pages load the index.js twins (they work from file:// too); they must
+// carry exactly what index.json says.
+function scriptData(file, read) {
+  const box = { window: {} };
+  vm.runInNewContext(fs.readFileSync(path.join(root, file), "utf8"), box);
+  return read(box.window);
+}
+for (const lang of ["en", "es"]) {
+  const fromJs = scriptData(`voice/${lang}/index.js`, (w) => w.GGVoice[lang]);
+  const fromJson = JSON.parse(fs.readFileSync(path.join(root, `voice/${lang}/index.json`), "utf8"));
+  if (JSON.stringify(fromJs) !== JSON.stringify(fromJson)) throw new Error(`voice/${lang}/index.js is out of step with index.json; re-run the baker`);
+}
+if (JSON.stringify(scriptData("sounds/index.js", (w) => w.GGSounds)) !== JSON.stringify(soundIndexAll)) {
+  throw new Error("sounds/index.js is out of step with sounds/index.json");
+}
+console.log(`✓ All ${allAnimals.length} animals have a call (${Object.keys(soundIndex).length} recorded).`);
 
 const letterPop = fs.readFileSync(path.join(root, "games/letter-pop/js/game.js"), "utf8");
 if (!letterPop.includes("drawLetterCard") || !letterPop.includes("targetLetter")) {
@@ -236,32 +246,14 @@ if (!letterPop.includes("drawLetterCard") || !letterPop.includes("targetLetter")
 }
 console.log("✓ Letter Pop shows the target letter on screen.");
 
-// 7. Verify Which Box has watch, ask, guess, and celebration logic
+// 8. Verify Which Box has watch, ask, guess, and celebration logic
 const whichBox = fs.readFileSync(path.join(root, "games/which-box/js/game.js"), "utf8");
 if (!whichBox.includes("startWatchPhase") || !whichBox.includes("drawCelebration") || !whichBox.includes("onCorrectBox")) {
   throw new Error("Which Box game logic missing watch/celebration phases");
 }
+console.log("✓ Which Box game logic and celebration verified.");
 
-const allAnimals = [
-  "lion", "elephant", "giraffe", "penguin", "frog", "panda", "bunny", "fish",
-  "owl", "pig", "duck", "cat", "butterfly", "turtle", "bee", "monkey"
-];
-for (const a of allAnimals) {
-  const whichBoxLines = [
-    a,
-    "Where's the " + a + "?",
-    "That's the " + a,
-    "You found the " + a + "!"
-  ];
-  for (const line of whichBoxLines) {
-    if (!segment(line)) {
-      throw new Error(`Which Box missing baked clip for "${line}"`);
-    }
-  }
-}
-console.log("✓ Which Box spoken lines and celebration logic verified.");
-
-// 8. Verify Color Mix has mix table, bowl, primary blobs, and celebration logic
+// 9. Verify Color Mix has mix table, bowl, primary blobs, and celebration logic
 const colorMix = fs.readFileSync(path.join(root, "games/color-mix/js/game.js"), "utf8");
 if (!colorMix.includes("drawCelebration") || !colorMix.includes("drawBowl") || !colorMix.includes("MIX_TABLE")) {
   throw new Error("Color Mix game logic missing bowl, mix table, or celebration");

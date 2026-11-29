@@ -12,21 +12,9 @@
 
   var scene = GGScene.create({ ground: 0.78 });
 
-  var LETTER_ANIMALS = {
-    B: ["bunny", "bee", "butterfly"],
-    C: ["cat"],
-    D: ["duck"],
-    E: ["elephant"],
-    F: ["frog", "fish"],
-    G: ["giraffe"],
-    L: ["lion"],
-    M: ["monkey"],
-    O: ["owl"],
-    P: ["panda", "penguin", "pig"],
-    T: ["turtle"]
-  };
-
-  var VALID_LETTERS = ["B", "C", "D", "E", "F", "G", "L", "M", "O", "P", "T"];
+  /* Letters that start an animal name in the chosen language. */
+  var LETTER_ANIMALS = GGAnimals.LETTERS[GGAudio.lang()];
+  var VALID_LETTERS = Object.keys(LETTER_ANIMALS);
 
   var bubbles = [];
   var animals = [];
@@ -52,24 +40,7 @@
     { body: "rgba(0,212,200,0.24)", rim: "#7af0ea", band: "rgba(80,230,220,0.32)", text: "#007870" }
   ];
 
-  function rand(a, b) {
-    return a + Math.random() * (b - a);
-  }
-
-  function pick(arr) {
-    return arr[(Math.random() * arr.length) | 0];
-  }
-
-  function shuffle(arr) {
-    var i, j, t;
-    for (i = arr.length - 1; i > 0; i--) {
-      j = (Math.random() * (i + 1)) | 0;
-      t = arr[i];
-      arr[i] = arr[j];
-      arr[j] = t;
-    }
-    return arr;
-  }
+  var rand = GGScene.rand, pick = GGScene.pick, shuffle = GGScene.shuffle;
 
   function targetBubbleCount() {
     var shortSide = Math.min(W, H);
@@ -148,7 +119,7 @@
       clearTimeout(askTimeout);
       askTimeout = 0;
     }
-    GGAudio.say("Find the " + targetLetter, { rate: 0.86, pitch: 1.2 });
+    GGAudio.say("Find the " + targetLetter);
   }
 
   function pickNewTarget() {
@@ -245,7 +216,8 @@
     });
 
     var line = letter + " is for " + animalName;
-    GGAudio.say(line, { rate: 0.86, pitch: 1.2 });
+    GGAudio.animal(animalName);
+    GGAudio.say(line, { delay: 650 });
   }
 
   function spawnBurst(x, y, color) {
@@ -300,12 +272,10 @@
   function onWrongBubble(b) {
     b.wobbleTime = 0.5;
     GGAudio.wiggle();
-    GGAudio.say("That's " + b.letter, { rate: 0.86, pitch: 1.15 });
+    GGAudio.say("That's " + b.letter);
     GGAudio.say("Find the " + targetLetter, {
       delay: 1300,
-      interrupt: false,
-      rate: 0.86,
-      pitch: 1.2
+      interrupt: false
     });
     asked = true;
   }
@@ -597,7 +567,7 @@
       ctx.save();
       ctx.translate(a.x, a.y);
       ctx.scale(a.sx, a.sy);
-      GGAnimals.draw(ctx, a.name, 0, 0, size / 40, a.t);
+      GGAnimals.draw(ctx, a.name, 0, 0, size / 40, a.t, "happy");
       ctx.restore();
       ctx.globalAlpha = 1;
     }

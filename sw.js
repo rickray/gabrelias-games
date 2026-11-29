@@ -8,7 +8,7 @@
    VERSION only needs bumping to force-drop everything at once, e.g. after
    renaming files. Ordinary content changes now propagate on their own. */
 
-var VERSION = "11";
+var VERSION = "12";
 var CACHE = "gabrelias-games-v" + VERSION;
 
 var FILES = [
@@ -36,43 +36,59 @@ var FILES = [
   "games/zoo-train/index.html",
   "games/zoo-train/js/game.js",
   "games/abc-zoo/index.html",
-  "games/abc-zoo/js/animals.js",
   "games/abc-zoo/js/game.js",
   "games/zoo-count/index.html",
-  "games/zoo-count/js/animals.js",
   "games/zoo-count/js/game.js",
   "games/letter-pop/index.html",
-  "games/letter-pop/js/animals.js",
   "games/letter-pop/js/game.js",
   "games/which-box/index.html",
-  "games/which-box/js/animals.js",
   "games/which-box/js/game.js",
   "games/color-mix/index.html",
   "games/color-mix/js/game.js",
-  "voice/index.json"
+  "voice/en/index.json",
+  "voice/en/index.js",
+  "voice/es/index.json",
+  "voice/es/index.js",
+  "sounds/index.json",
+  "sounds/index.js"
 ];
 
-/* The spoken lines are listed in voice/index.json rather than here, so
-   re-baking the voice does not mean editing this file. */
+/* The spoken lines are listed in voice/<lang>/index.json rather than here,
+   so re-baking the voice does not mean editing this file. Both languages are
+   cached, so switching on the home screen works offline too. */
+var LANGS = ["en", "es"];
+
 function voiceFiles() {
-  return fetch("voice/index.json", { cache: "reload" })
+  return Promise.all(LANGS.map(function (lang) {
+    return fetch("voice/" + lang + "/index.json", { cache: "reload" })
+      .then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (data) {
+        if (!data || !data.clips) return [];
+        return Object.keys(data.clips).map(function (text) {
+          return "voice/" + lang + "/" + data.clips[text];
+        });
+      })["catch"](function () { return []; });
+  })).then(function (lists) { return [].concat.apply([], lists); });
+}
+
+/* Animal recordings, listed in sounds/index.json the same way. */
+function soundFiles() {
+  return fetch("sounds/index.json", { cache: "reload" })
     .then(function (res) { return res.ok ? res.json() : null; })
     .then(function (data) {
-      if (!data || !data.clips) return [];
-      return Object.keys(data.clips).map(function (text) {
-        return "voice/" + data.clips[text];
-      });
+      if (!data || !data.sounds) return [];
+      return Object.keys(data.sounds).map(function (name) { return "sounds/" + data.sounds[name]; });
     })["catch"](function () { return []; });
 }
 
 self.addEventListener("install", function (e) {
   e.waitUntil(
-    Promise.all([caches.open(CACHE), voiceFiles()])
+    Promise.all([caches.open(CACHE), voiceFiles(), soundFiles()])
       .then(function (both) {
         var cache = both[0];
         /* One bad entry must not fail the whole install, or the app never
            goes offline-capable at all. */
-        return Promise.all(FILES.concat(both[1]).map(function (file) {
+        return Promise.all(FILES.concat(both[1], both[2]).map(function (file) {
           return cache.add(new Request(file, { cache: "reload" }))["catch"](function () {});
         }));
       })

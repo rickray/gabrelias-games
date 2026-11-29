@@ -7,11 +7,9 @@
       and a soft clipper so overlapping sounds never crackle on a tablet
       speaker, then a master gain that fades instead of snapping.
 
-   2. The speaking voice, via the device's own speech synthesis.
-      Tablets are fussy here, so this file works around the two real bugs:
-      cancel() immediately followed by speak() drops the utterance, and the
-      voice list arrives asynchronously (so the first word would otherwise
-      come out in whatever default, often male, voice was loaded).
+   2. The speaking voice: clips baked ahead of time by tools/bake-voice.mjs
+      (Ana in English, Dalia in Spanish). There is deliberately no fallback
+      to the device's own speech synthesis; a line without a clip is silent.
 
    Sound effects are pitched from a C major pentatonic ladder, so nothing
    ever clashes, and reward sounds climb a step per correct answer. */
@@ -20,6 +18,7 @@
   "use strict";
 
   var MUTE_KEY = "gg-muted";
+  var LANG_KEY = "gg-lang";  /* "en" or "es"; switched on the home screen */
   var MASTER_LEVEL = 0.72;   /* full volume of the master bus */
   var DUCK_LEVEL = 0.3;      /* effects bus volume while the voice talks */
   var REVERB_SEND = 0.16;
@@ -399,6 +398,101 @@
     tone({ when: t, freq: human(note(5)), type: "sine", peak: 0.11, attack: 0.004, hold: 0.01, release: 0.06 });
   }
 
+  /* ------------------------------------------------------- animal voices
+
+     Real recordings (public domain / CC0, see sounds/CREDITS.md) for the
+     animals that make a sound a child knows; the near-silent ones get a
+     playful synthesised call instead. They play on the effects bus, so they
+     duck under the narrator and share the reverb. */
+
+  var RECORDED = {};   /* filled from sounds/index.json */
+  var animalBuffers = {};
+
+  var CALLS = {
+    /* Bubbles rising. */
+    fish: function (t) {
+      var i;
+      for (i = 0; i < 3; i++) {
+        tone({ when: t + i * 0.11, freq: human(rand(260, 360)), slide: rand(900, 1300), slideTime: 0.07, type: "sine", peak: 0.22, attack: 0.004, hold: 0.02, release: 0.06 });
+      }
+    },
+    /* A soft wing flutter. */
+    butterfly: function (t) {
+      var i;
+      for (i = 0; i < 7; i++) {
+        breath({ when: t + i * 0.04, freq: rand(3200, 4200), q: 3, peak: 0.16 * (1 - i * 0.1), attack: 0.003, hold: 0.008, release: 0.025 });
+      }
+      bell(human(note(9)), t + 0.3, 0.08, 0.4);
+    },
+    /* Two sniffs and a hop. */
+    bunny: function (t) {
+      breath({ when: t, freq: 3000, filter: "highpass", q: 0.7, peak: 0.12, attack: 0.01, hold: 0.02, release: 0.05 });
+      breath({ when: t + 0.12, freq: 3000, filter: "highpass", q: 0.7, peak: 0.12, attack: 0.01, hold: 0.02, release: 0.05 });
+      tone({ when: t + 0.28, freq: human(300), slide: 760, slideTime: 0.12, type: "sine", peak: 0.24, attack: 0.006, hold: 0.04, release: 0.14 });
+    },
+    /* A little bleat — giant pandas really do bleat. */
+    panda: function (t) {
+      tone({ when: t, freq: human(480), slide: 560, slideTime: 0.12, type: "triangle", peak: 0.2, attack: 0.02, hold: 0.08, release: 0.1, cutoff: 1800 });
+      tone({ when: t + 0.2, freq: human(540), slide: 420, slideTime: 0.18, type: "triangle", peak: 0.18, attack: 0.02, hold: 0.1, release: 0.14, cutoff: 1600 });
+    },
+    /* Giraffes hum, low and soft, mostly at night. */
+    giraffe: function (t) {
+      tone({ when: t, freq: 150, slide: 128, type: "sine", peak: 0.26, attack: 0.12, hold: 0.25, release: 0.3 });
+      tone({ when: t, freq: 300, slide: 256, type: "sine", peak: 0.08, attack: 0.12, hold: 0.25, release: 0.25 });
+    },
+    /* A slow, friendly bloop. */
+    turtle: function (t) {
+      tone({ when: t, freq: human(240), slide: 120, slideTime: 0.3, type: "sine", peak: 0.26, attack: 0.02, hold: 0.06, release: 0.3 });
+      tone({ when: t + 0.32, freq: human(note(4)), type: "sine", peak: 0.12, attack: 0.006, hold: 0.01, release: 0.12 });
+    }
+  };
+
+  function loadRecorded() {
+    loadScript(soundBase() + "index.js", function () {
+      if (global.GGSounds && global.GGSounds.sounds) RECORDED = global.GGSounds.sounds;
+    });
+  }
+
+  function animal(name) {
+    if (!live()) return;
+    var t = now();
+    var file = RECORDED[name];
+    if (!file) {
+      if (CALLS[name]) CALLS[name](t);
+      else bounce();
+      return;
+    }
+    var url = soundBase() + file;
+    if (FROM_DISK || !global.fetch) {
+      var el = new global.Audio(url);
+      el.volume = 0.9;
+      var started = el.play();
+      if (started && started["catch"]) started["catch"](function () {
+        if (CALLS[name]) CALLS[name](now());
+      });
+      return;
+    }
+    var got = animalBuffers[url] ? Promise.resolve(animalBuffers[url]) : decodeUrl(url).then(function (buf) {
+      animalBuffers[url] = buf;
+      return buf;
+    });
+    got.then(function (buf) {
+      if (muted) return;
+      var src = ctx.createBufferSource();
+      src.buffer = buf;
+      /* A hair of pitch drift so repeats do not sound canned. */
+      src.playbackRate.value = rand(0.96, 1.04);
+      var g = ctx.createGain();
+      g.gain.value = 0.9;
+      src.connect(g);
+      g.connect(sfx);
+      cleanup(src, [g]);
+      src.start(now() + 0.01);
+    })["catch"](function () {
+      if (CALLS[name]) CALLS[name](now());
+    });
+  }
+
   /* -------------------------------------------------------- home theme
 
      Old MacDonald Had a Farm (public domain) as a quiet music box.
@@ -473,15 +567,18 @@
 
   /* ------------------------------------------------------------ baked voice
 
-     Every line the games speak is pre-recorded into voice/*.m4a by
-     tools/bake-voice.mjs. Playing those instead of the tablet's own
-     text-to-speech means one chosen voice on every device, no network, no
-     waiting for a voice list, and the words run through the same mixer as
-     the effects. Anything with no clip still falls back to the device.
+     Every line the games speak is pre-recorded into voice/<lang>/*.m4a by
+     tools/bake-voice.mjs: one chosen voice on every device, no network, and
+     the words run through the same mixer as the effects.
 
      Sentences are stored as reusable fragments, so "The lion wants a banana"
      is matched as "The lion wants" + "a banana" rather than needing a clip
      for all 160 combinations. */
+
+  var lang = "en";
+  try {
+    if (global.localStorage && global.localStorage.getItem(LANG_KEY) === "es") lang = "es";
+  } catch (e) {}
 
   var clips = null;      /* spoken text -> file name */
   var clipKeys = [];     /* the same keys, longest first, for matching */
@@ -493,34 +590,61 @@
   /* The games live in games/<name>/, the hub at the root, and both load this
      file by relative path. Derive the clip folder from our own <script> src
      so neither has to be told where it is. */
-  function findBase() {
+  function siteRoot() {
     var list = document.getElementsByTagName("script");
     var tail = "js/audio.js";
     var i, src;
     for (i = 0; i < list.length; i++) {
       src = list[i].getAttribute("src") || "";
-      if (src.slice(-tail.length) === tail) return src.slice(0, -tail.length) + "voice/";
+      if (src.slice(-tail.length) === tail) return src.slice(0, -tail.length);
     }
-    return "voice/";
+    return "";
   }
 
+  function soundBase() {
+    return siteRoot() + "sounds/";
+  }
+
+  /* Opened straight from disk (file://), browsers refuse fetch(), so the
+     indexes load as <script> files and clips play through <audio> elements
+     instead of being decoded into the mixer. Served over http(s) — GitHub
+     Pages, a local server — everything goes through the mixer as usual. */
+  var FROM_DISK = global.location && global.location.protocol === "file:";
+
+  function loadScript(src, done) {
+    var el = document.createElement("script");
+    el.src = src;
+    el.onload = done;
+    el.onerror = done;
+    (document.head || document.documentElement).appendChild(el);
+  }
+
+  /* Each language has its own folder, keyed by the same English lines. */
   function loadIndex() {
-    if (!global.fetch) return;
-    clipBase = findBase();
-    global.fetch(clipBase + "index.json").then(function (res) {
-      return res.ok ? res.json() : null;
-    }).then(function (data) {
-      if (!data || !data.clips) return;
+    clipBase = siteRoot() + "voice/" + lang + "/";
+    var want = lang;
+    /* index.js (a twin of index.json) sets GGVoice[lang]; a script tag loads
+       from disk as well as from a server. */
+    loadScript(clipBase + "index.js", function () {
+      var data = global.GGVoice && global.GGVoice[want];
+      if (!data || !data.clips || want !== lang) return;
       clips = data.clips;
       clipKeys = Object.keys(clips).sort(function (a, b) { return b.length - a.length; });
-    })["catch"](function () {});
+    });
   }
 
   loadIndex();
+  loadRecorded();
 
   /* Split a line into clips we actually have, longest match first.
      Returns null if any part of it is unavailable. */
   function segment(text) {
+    var keys = segmentKeys(text);
+    if (!keys) return null;
+    return keys.map(function (k) { return clips[k]; });
+  }
+
+  function segmentKeys(text) {
     var rest = text;
     var files = [];
     var i, key, hit;
@@ -538,15 +662,14 @@
         }
       }
       if (!hit) return null;
-      files.push(clips[hit]);
+      files.push(hit);
       rest = rest.slice(hit.length);
     }
     return files.length ? files : null;
   }
 
-  function fetchBuffer(file) {
-    if (buffers[file]) return Promise.resolve(buffers[file]);
-    return global.fetch(clipBase + file).then(function (res) {
+  function decodeUrl(url) {
+    return global.fetch(url).then(function (res) {
       if (!res.ok) throw new Error("missing clip");
       return res.arrayBuffer();
     }).then(function (bytes) {
@@ -555,31 +678,76 @@
         var out = ctx.decodeAudioData(bytes, function (buf) { resolve(buf); }, reject);
         if (out && out.then) out.then(resolve, reject);
       });
-    }).then(function (buf) {
+    });
+  }
+
+  function fetchBuffer(file) {
+    if (buffers[file]) return Promise.resolve(buffers[file]);
+    return decodeUrl(clipBase + file).then(function (buf) {
       buffers[file] = buf;
       return buf;
     });
   }
 
   function stopClips() {
-    var i;
+    var i, p;
     for (i = 0; i < playing.length; i++) {
-      try { playing[i].onended = null; playing[i].stop(0); } catch (e) {}
-      try { playing[i].disconnect(); } catch (e) {}
+      p = playing[i];
+      p.onended = null;
+      if (p.pause) {
+        /* An <audio> element (file:// mode). */
+        p.onerror = null;
+        try { p.pause(); } catch (e) {}
+        continue;
+      }
+      try { p.stop(0); } catch (e) {}
+      try { p.disconnect(); } catch (e) {}
     }
     playing.length = 0;
+  }
+
+  /* file:// mode: play the fragments back to back through <audio> elements.
+     They bypass the mixer, so there is no reverb or presence lift, but the
+     voice is the same baked voice. */
+  function playElements(files, item) {
+    var gen = ++generation;
+    var k = 0;
+    function next() {
+      if (gen !== generation || muted) return;
+      if (k >= files.length) {
+        stopClips();
+        unduck(0.3);
+        drain();
+        return;
+      }
+      var el = new global.Audio(clipBase + files[k++]);
+      playing.push(el);
+      el.onended = next;
+      el.onerror = function () {
+        if (gen !== generation) return;
+        stopClips();
+        unduck(0.2);
+        drain();
+      };
+      var started = el.play();
+      if (started && started["catch"]) started["catch"](el.onerror);
+    }
+    duck(item.text);
+    next();
+    return true;
   }
 
   function clipsBusy() {
     return playing.length > 0;
   }
 
-  /* Play a line as clips. Returns false when it cannot, so the caller can
-     fall back to the device voice. */
+  /* Play a line as clips. Returns false when there is no clip for it. */
   function playClips(item) {
-    if (!clips || !ensure()) return false;
+    if (!clips) return false;
     var files = segment(item.text);
     if (!files) return false;
+    if (FROM_DISK || !global.fetch) return playElements(files, item);
+    if (!ensure()) return false;
 
     var gen = ++generation;
     var loads = [];
@@ -610,98 +778,31 @@
       };
     })["catch"](function () {
       if (gen !== generation) return;
-      /* A clip failed to load: say it with the device voice instead. */
-      utter(item);
+      /* A clip failed to load: skip the line rather than stall the queue. */
+      stopClips();
+      unduck(0.2);
+      drain();
     });
     return true;
   }
 
   /* ---------------------------------------------------------------- voice */
 
-  var synth = global.speechSynthesis || null;
-  var voice = null;
-  var voicesSeen = false;
-  var pending = null;      /* the one utterance waiting its turn */
+  var pending = null;      /* the one line waiting its turn */
   var pendingTimer = 0;
-  var speakTimer = 0;
   var duckTimer = 0;
-  var talking = false;
-
-  /* Prefer a clear, local, female English voice: easiest for a 4-year-old
-     to follow. Fire tablets expose several, and the default is rarely the
-     best one. */
-  var FAVOURED = [
-    "samantha", "karen", "moira", "tessa", "fiona", "serena",
-    "zira", "susan", "salli", "joanna", "jenny", "aria", "michelle",
-    "child", "girl", "female", "woman"
-  ];
-
-  function scoreVoice(v) {
-    var name = (v.name || "").toLowerCase();
-    var lang = (v.lang || "").replace("_", "-").toLowerCase();
-    var score = 0;
-    var i;
-    if (lang.indexOf("en") !== 0) return -1;
-    score += 5;
-    if (lang.indexOf("en-us") === 0) score += 3;
-    else if (lang.indexOf("en-gb") === 0) score += 2;
-    for (i = 0; i < FAVOURED.length; i++) {
-      if (name.indexOf(FAVOURED[i]) !== -1) {
-        score += 8 - Math.min(6, i * 0.4);
-        break;
-      }
-    }
-    if (name.indexOf("male") !== -1 && name.indexOf("female") === -1) score -= 3;
-    if (v.localService) score += 2;   /* no network round trip, works offline */
-    if (v["default"]) score += 1;
-    return score;
-  }
-
-  function refreshVoice() {
-    if (!synth) return false;
-    var list;
-    try {
-      list = synth.getVoices() || [];
-    } catch (e) {
-      return false;
-    }
-    if (!list.length) return false;
-    voicesSeen = true;
-    var best = null;
-    var bestScore = -1;
-    var i, s;
-    for (i = 0; i < list.length; i++) {
-      s = scoreVoice(list[i]);
-      if (s > bestScore) {
-        bestScore = s;
-        best = list[i];
-      }
-    }
-    /* Nothing English at all: leave the device default alone. */
-    voice = bestScore > 0 ? best : null;
-    return true;
-  }
-
-  if (synth) {
-    refreshVoice();
-    if ("onvoiceschanged" in synth) {
-      synth.onvoiceschanged = refreshVoice;
-    }
-  }
 
   function unduck(seconds) {
     if (duckTimer) {
       clearTimeout(duckTimer);
       duckTimer = 0;
     }
-    talking = false;
     if (sfx) fade(sfx.gain, 1, seconds || 0.25);
   }
 
   /* Duck the effects for a known length: baked clips know exactly how long
      they run. */
   function duckFor(seconds) {
-    talking = true;
     if (sfx) fade(sfx.gain, DUCK_LEVEL, 0.08);
     clearTimeout(duckTimer);
     duckTimer = setTimeout(function () {
@@ -711,48 +812,13 @@
   }
 
   function duck(text) {
-    /* The device voice never says how long it will take, and tablets do not
-       reliably fire onend, so estimate and recover. */
+    /* <audio> elements (file:// mode) start before their length is known,
+       so estimate from the text; onended unducks early anyway. */
     duckFor(0.7 + text.length * 0.095 + 1.5);
   }
 
-  function utter(item) {
-    var u;
-    try {
-      u = new SpeechSynthesisUtterance(item.text);
-    } catch (e) {
-      return;
-    }
-    u.lang = (voice && voice.lang) || "en-US";
-    u.rate = item.rate;
-    u.pitch = item.pitch;
-    u.volume = 1;
-    if (voice) u.voice = voice;
-
-    u.onstart = function () { duck(item.text); };
-    u.onend = function () {
-      unduck(0.3);
-      drain();
-    };
-    u.onerror = function () {
-      unduck(0.2);
-      drain();
-    };
-
-    try {
-      if (synth.paused) synth.resume();
-      synth.speak(u);
-    } catch (e) {
-      unduck(0.1);
-    }
-  }
-
-  function speakItem(item) {
-    if (!playClips(item)) utter(item);
-  }
-
   function voiceBusy() {
-    return clipsBusy() || !!(synth && (synth.speaking || synth.pending));
+    return clipsBusy();
   }
 
   /* Start whatever is waiting, once the voice is free. */
@@ -761,12 +827,11 @@
     if (voiceBusy()) return;
     var item = pending;
     pending = null;
-    speakItem(item);
+    playClips(item);
   }
 
   function begin(item) {
-    if (muted) return;
-    if (!clips && !synth) return;
+    if (muted || !clips) return;
 
     /* Hold the newest line only. Rapid taps must not queue up a stale
        backlog a child has stopped caring about. */
@@ -775,34 +840,20 @@
     if (item.interrupt && voiceBusy()) {
       generation++;
       stopClips();
-      if (synth) {
-        try { synth.cancel(); } catch (e) {}
-      }
-      /* Chromium (so also Silk) swallows a speak() issued in the same tick
-         as cancel(). A short gap is the reliable fix. */
-      clearTimeout(speakTimer);
-      speakTimer = setTimeout(function () {
-        speakTimer = 0;
-        drain();
-      }, 90);
-      return;
     }
     if (!item.interrupt && voiceBusy()) return;  /* the end of the line drains it */
     drain();
   }
 
-  /* Speak `text`. Options: delay (ms), interrupt (default true), rate, pitch.
-     With interrupt false the line waits for the current one to finish. */
+  /* Speak `text`. Options: delay (ms), interrupt (default true). With
+     interrupt false the line waits for the current one to finish. */
   function say(text, opts) {
-    if (!clips && !synth) return;
     text = String(text == null ? "" : text);
     if (!text) return;
     opts = opts || {};
 
     var item = {
       text: text,
-      rate: opts.rate || 0.88,
-      pitch: opts.pitch || 1.2,
       interrupt: opts.interrupt !== false
     };
 
@@ -825,10 +876,6 @@
     stopClips();
     stopWelcome();
     if (pendingTimer) { clearTimeout(pendingTimer); pendingTimer = 0; }
-    if (speakTimer) { clearTimeout(speakTimer); speakTimer = 0; }
-    if (synth) {
-      try { synth.cancel(); } catch (e) {}
-    }
     unduck(0.1);
   }
 
@@ -875,7 +922,6 @@
         s.start(0);
       } catch (e) {}
     }
-    if (synth && !voicesSeen) refreshVoice();
   }
 
   /* Leaving the page or backgrounding the app must silence it immediately;
@@ -909,6 +955,18 @@
 
     say: say,
     hush: hush,
+    lang: function () { return lang; },
+    setLang: function (l) {
+      if (l !== "en" && l !== "es") return;
+      try { if (global.localStorage) global.localStorage.setItem(LANG_KEY, l); } catch (e) {}
+      if (l === lang) return;
+      lang = l;
+      clips = null;
+      clipKeys = [];
+      buffers = {};
+      hush();
+      loadIndex();
+    },
 
     pop: pop,
     sparkle: sparkle,
@@ -920,6 +978,7 @@
     cheer: cheer,
     whoosh: whoosh,
     tap: tap,
+    animal: animal,
     welcome: welcome
   };
 })(window);

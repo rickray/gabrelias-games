@@ -6,65 +6,89 @@
    same one, offline, mixed through the same audio bus as the sound effects.
 
    Sources, in priority order per line:
-     1. voice/raw/<slug>.(wav|aiff|m4a|mp3)  — a real recorded human voice.
+     1. voice/raw/<lang>/<slug>.(wav|aiff|m4a|mp3)  — a real recording.
         Drop files in and re-run; recordings always win.
-     2. edge-tts                             — a neural voice (the default).
-        Needs `edge-tts` on PATH, or `.venv/bin/edge-tts`.
-     3. macOS `say`                          — `--voice Samantha` and the
-        other compact system names. Sounds dated; kept as a fallback.
-     4. nothing                              — the game falls back to the
-        device's speech synthesis at run time.
+     2. edge-tts — the neural voice set in LANGS. Needs `edge-tts` on PATH,
+        or `.venv/bin/edge-tts`, plus ffmpeg.
+   There is no runtime fallback: a line with no clip is silent in the game.
 
    Usage:
-     node tools/bake-voice.mjs                      # default neural voice
-     node tools/bake-voice.mjs --voice en-US-EmmaNeural --rate=-8%
-     node tools/bake-voice.mjs --voice Samantha --rate 160
+     node tools/bake-voice.mjs                      # both languages
+     node tools/bake-voice.mjs --lang es            # one language
+     node tools/bake-voice.mjs --lang en --voice en-US-EmmaNeural --rate=-8%
+     node tools/bake-voice.mjs --force              # re-bake existing clips
      node tools/bake-voice.mjs --list               # print lines, bake nothing
 
-   Output: voice/<slug>.m4a plus voice/index.json, which maps each spoken
-   string to its clip. Sentences are baked as phrases AND as reusable
+   Output: voice/<lang>/<slug>.m4a plus voice/<lang>/index.json, which maps
+   each key the games say (always the English wording) to its clip, and an
+   index.js twin of it. Sentences are baked as phrases AND as reusable
    fragments, so "The lion wants a banana" is two clips rather than one of a
    hundred and sixty combinations. */
 
 import { execFile } from "node:child_process";
 import { mkdir, readdir, readFile, writeFile, stat, unlink } from "node:fs/promises";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
 import { promisify } from "node:util";
 import path from "node:path";
 
 const run = promisify(execFile);
 const root = path.resolve(import.meta.dirname, "..");
-const outDir = path.join(root, "voice");
-const rawDir = path.join(outDir, "raw");
+const voiceDir = path.join(root, "voice");
 
 /* ------------------------------------------------------------- the lines */
+
+/* Games speak English strings ("Where's the " + name + "?"); those strings are
+   the keys in every language's index. Each language bakes its own wording for
+   the same key, so a game never needs to know which language is on. */
+
+const LANGS = {
+  en: { voice: "en-US-AnaNeural", rate: "-5%" },
+  es: { voice: "es-MX-DaliaNeural", rate: "-10%" }
+};
 
 const ANIMALS = [
   "lion", "elephant", "giraffe", "penguin", "frog", "panda", "bunny", "fish",
   "owl", "pig", "duck", "cat", "butterfly", "turtle", "bee", "monkey"
 ];
 
-/* ABC Zoo / Letter Pop — only letters that start an animal name. */
-const LETTERS = {
-  B: ["bunny", "bee", "butterfly"],
-  C: ["cat"],
-  D: ["duck"],
-  E: ["elephant"],
-  F: ["frog", "fish"],
-  G: ["giraffe"],
-  L: ["lion"],
-  M: ["monkey"],
-  O: ["owl"],
-  P: ["panda", "penguin", "pig"],
-  T: ["turtle"]
-};
+/* ABC Zoo / Letter Pop letter tables live with the animals, shared with the
+   games, so a letter is never paired with an animal that does not start it. */
+function loadLetters() {
+  const src = readFileSync(path.join(root, "js/animals.js"), "utf8");
+  const sandbox = { window: {} };
+  vm.runInNewContext(src, sandbox);
+  return sandbox.window.GGAnimals.LETTERS;
+}
+const LETTERS = loadLetters();
 
-const NUMBER_WORDS = ["", "One", "Two", "Three", "Four", "Five"];
+const NUMBER_WORDS = {
+  en: ["", "One", "Two", "Three", "Four", "Five"],
+  es: ["", "Uno", "Dos", "Tres", "Cuatro", "Cinco"]
+};
 
 /* Snack Time's tables, kept in step with games/snack-time/js/foods.js. */
 const WANT = {
   banana: "a banana", bamboo: "bamboo", carrot: "a carrot", apple: "an apple",
   leaf: "a leaf", peanut: "a peanut", fish: "a fish", corn: "corn",
   steak: "a steak", milk: "milk"
+};
+const WANT_ES = {
+  banana: "un plátano", bamboo: "bambú", carrot: "una zanahoria", apple: "una manzana",
+  leaf: "una hoja", peanut: "un cacahuate", fish: "un pescado", corn: "maíz",
+  steak: "un bistec", milk: "leche"
+};
+
+/* Spanish name, gender, plural. */
+const ES = {
+  lion: ["león", "m", "leones"], elephant: ["elefante", "m", "elefantes"],
+  giraffe: ["jirafa", "f", "jirafas"], penguin: ["pingüino", "m", "pingüinos"],
+  frog: ["rana", "f", "ranas"], panda: ["panda", "m", "pandas"],
+  bunny: ["conejito", "m", "conejitos"], fish: ["pez", "m", "peces"],
+  owl: ["búho", "m", "búhos"], pig: ["cerdito", "m", "cerditos"],
+  duck: ["pato", "m", "patos"], cat: ["gato", "m", "gatos"],
+  butterfly: ["mariposa", "f", "mariposas"], turtle: ["tortuga", "f", "tortugas"],
+  bee: ["abeja", "f", "abejas"], monkey: ["mono", "m", "monos"]
 };
 
 function plural(name) {
@@ -74,55 +98,52 @@ function plural(name) {
   return name + "s";
 }
 
-function lines() {
-  const set = new Set();
+/* Map of key (what the game says) -> what this language speaks. */
+function lines(lang) {
+  const map = new Map();
+  const es = lang === "es";
+  const add = (key, spanish) => map.set(key, es ? spanish : key);
+  const fem = (a) => ES[a][1] === "f";
+  const the = (a) => (fem(a) ? "la " : "el ") + ES[a][0];
+  const The = (a) => (fem(a) ? "La " : "El ") + ES[a][0];
 
-  /* Bubble Zoo and Zoo Train speak bare animal names. */
-  for (const a of ANIMALS) set.add(a);
-
-  /* Hide and Seek. */
   for (const a of ANIMALS) {
-    set.add("Where's the " + a + "?");
-    set.add("You found the " + a + "!");
-    set.add("That's the " + a);
-  }
-
-  /* Snack Time. The request is split: 16 openings x 10 foods would be 160
-     clips, but "The lion wants" + "a banana" is 26. */
-  for (const a of ANIMALS) {
-    set.add("The " + a + " wants");
-    set.add("I'm the " + a + "!");
+    /* Bubble Zoo and Zoo Train speak bare names; ABC Zoo reuses them. */
+    add(a, ES[a][0]);
+    /* Hide and Seek. */
+    add("Where's the " + a + "?", "¿Dónde está " + the(a) + "?");
+    add("You found the " + a + "!", "¡Encontraste " + (fem(a) ? "a la " : "al ") + ES[a][0] + "!");
+    add("That's the " + a, (fem(a) ? "Esa es " : "Ese es ") + the(a));
+    /* Snack Time: "The lion wants" + "a banana" is 26 clips, not 160. */
+    add("The " + a + " wants", The(a) + " quiere");
+    add("I'm the " + a + "!", "¡Soy " + the(a) + "!");
+    /* Zoo Count. Always plural: "How many lions?" even when the answer is 1. */
+    add("How many " + plural(a) + "?", "¿Cuánt" + (fem(a) ? "as " : "os ") + ES[a][2] + "?");
   }
   for (const food of Object.keys(WANT)) {
-    set.add(WANT[food]);
-    set.add("That's " + WANT[food]);
+    add(WANT[food], WANT_ES[food]);
+    add("That's " + WANT[food], "Eso es " + WANT_ES[food]);
   }
-  set.add("Yum!");
-
-  /* Zoo Train / Number Train. */
-  set.add("All aboard!");
+  add("Yum!", "¡Ñam, ñam!");
+  add("All aboard!", "¡Todos a bordo!");
 
   /* ABC Zoo / Letter Pop. "B is for" + "bunny" reuses the animal clips. */
-  for (const letter of Object.keys(LETTERS)) {
-    set.add(letter + " is for");
-    set.add("Find the " + letter);
-    set.add("That's " + letter);
+  for (const letter of Object.keys(LETTERS[lang])) {
+    add(letter + " is for", "La " + letter + " es de");
+    add("Find the " + letter, "Busca la " + letter);
+    add("That's " + letter, "Esa es la " + letter);
   }
 
-  /* Zoo Count. Always plural: "How many lions?" even when the answer is 1. */
-  for (const a of ANIMALS) set.add("How many " + plural(a) + "?");
   for (let n = 1; n <= 5; n++) {
-    set.add(NUMBER_WORDS[n] + "!");
-    set.add("That's " + n);
+    add(NUMBER_WORDS.en[n] + "!", "¡" + NUMBER_WORDS.es[n] + "!");
+    add("That's " + n, "Ese es el " + NUMBER_WORDS.es[n].toLowerCase());
   }
-
   /* Number Train. "Find the 1" matches Letter Pop; "One!" is the reward. */
   for (let n = 1; n <= 3; n++) {
-    set.add("Find the " + n);
-    set.add("Car " + n + " is full");
+    add("Find the " + n, "Busca el " + NUMBER_WORDS.es[n].toLowerCase());
+    add("Car " + n + " is full", "¡El vagón " + NUMBER_WORDS.es[n].toLowerCase() + " está lleno!");
   }
-
-  return Array.from(set);
+  return map;
 }
 
 /* --------------------------------------------------------------- helpers */
@@ -145,7 +166,7 @@ async function exists(file) {
   }
 }
 
-async function recordings() {
+async function recordings(rawDir) {
   const found = new Map();
   if (!(await exists(rawDir))) return found;
   for (const name of await readdir(rawDir)) {
@@ -154,11 +175,6 @@ async function recordings() {
     found.set(path.basename(name, ext), path.join(rawDir, name));
   }
   return found;
-}
-
-/* Neural voices look like en-US-AvaNeural. Compact macOS names do not. */
-function isNeural(name) {
-  return /Neural$/i.test(name) || /^[a-z]{2}-[A-Z]{2}-/.test(name);
 }
 
 async function findEdgeTts() {
@@ -184,33 +200,20 @@ async function findEdgeTts() {
 async function toM4a(input, output) {
   /* Trim the dead air neural TTS leaves on either end, then a short pad so
      joined fragments ("The lion wants" + "a banana") do not slam together. */
-  try {
-    await run("ffmpeg", [
-      "-hide_banner", "-loglevel", "error", "-y",
-      "-i", input,
-      "-ac", "1",
-      "-ar", "24000",
-      "-c:a", "aac",
-      "-b:a", "48000",
-      "-af",
-      "silenceremove=start_periods=1:start_threshold=-38dB:start_silence=0.05:detection=peak," +
-      "areverse," +
-      "silenceremove=start_periods=1:start_threshold=-38dB:start_silence=0.05:detection=peak," +
-      "areverse," +
-      "apad=pad_dur=0.04",
-      output
-    ]);
-    return;
-  } catch {
-    /* ffmpeg is only needed for neural mp3; recordings and `say` aiff still
-       convert with the macOS tool. */
-  }
-  await run("afconvert", [
-    input, output,
-    "-f", "m4af",
-    "-d", "aac",
-    "-b", "48000",
-    "--mix", "-c", "1"
+  await run("ffmpeg", [
+    "-hide_banner", "-loglevel", "error", "-y",
+    "-i", input,
+    "-ac", "1",
+    "-ar", "24000",
+    "-c:a", "aac",
+    "-b:a", "48000",
+    "-af",
+    "silenceremove=start_periods=1:start_threshold=-38dB:start_silence=0.05:detection=peak," +
+    "areverse," +
+    "silenceremove=start_periods=1:start_threshold=-38dB:start_silence=0.05:detection=peak," +
+    "areverse," +
+    "apad=pad_dur=0.04",
+    output
   ]);
 }
 
@@ -219,28 +222,23 @@ function sleep(ms) {
 }
 
 async function speak(text, voice, rate, dest, edgeTts) {
-  if (edgeTts) {
-    const args = [
-      "--voice", voice,
-      "--rate", String(rate),
-      "--text", text,
-      "--write-media", dest
-    ];
-    let last;
-    for (let attempt = 0; attempt < 3; attempt++) {
-      try {
-        await run(edgeTts, args);
-        return;
-      } catch (err) {
-        last = err;
-        await sleep(400 * (attempt + 1));
-      }
+  const args = [
+    "--voice", voice,
+    "--rate", String(rate),
+    "--text", text,
+    "--write-media", dest
+  ];
+  let last;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      await run(edgeTts, args);
+      return;
+    } catch (err) {
+      last = err;
+      await sleep(400 * (attempt + 1));
     }
-    throw last;
   }
-  /* Compact `say` voices: no pitch bump. The old [[pbas +8]] is what made
-     Samantha sound like a toy from 1984. */
-  await run("say", ["-v", voice, "-r", String(rate), "-o", dest, text]);
+  throw last;
 }
 
 /* ------------------------------------------------------------------ main */
@@ -255,59 +253,69 @@ function flag(name, fallback) {
   return fallback;
 }
 
-const voice = flag("voice", "en-US-AvaNeural");
-const neural = isNeural(voice);
-const rate = flag("rate", neural ? "-10%" : "160");
-const all = lines();
+const langArg = flag("lang", "all");
+const langs = langArg === "all" ? Object.keys(LANGS) : [langArg];
 
-if (argv.includes("--list")) {
-  console.log(all.map((t) => slug(t).padEnd(28) + t).join("\n"));
-  console.log("\n" + all.length + " lines");
-  process.exit(0);
-}
+for (const lang of langs) {
+  if (!LANGS[lang]) throw new Error("unknown --lang " + lang);
+  const all = lines(lang);
 
-await mkdir(outDir, { recursive: true });
-const raw = await recordings();
-const index = {};
-const edgeTts = neural ? await findEdgeTts() : null;
-const tmp = path.join(outDir, neural ? ".bake.mp3" : ".bake.aiff");
-let spoken = 0;
-let recorded = 0;
-
-try {
-  for (const text of all) {
-    const id = slug(text);
-    const out = path.join(outDir, id + ".m4a");
-    const source = raw.get(id);
-    if (source) {
-      await toM4a(source, out);
-      recorded++;
-    } else if (await exists(out) && !argv.includes("--force")) {
-      /* ponytail: skip re-encoding existing clips; --force to rebuild all */
-    } else {
-      await speak(text, voice, rate, tmp, edgeTts);
-      await toM4a(tmp, out);
-      spoken++;
-    }
-    index[text] = id + ".m4a";
+  if (argv.includes("--list")) {
+    for (const [key, text] of all) console.log(lang + "  " + slug(key).padEnd(28) + text);
+    console.log(all.size + " " + lang + " lines\n");
+    continue;
   }
-} finally {
-  if (await exists(tmp)) await unlink(tmp);
+
+  const voice = flag("voice", LANGS[lang].voice);
+  const rate = flag("rate", LANGS[lang].rate);
+  const outDir = path.join(voiceDir, lang);
+  await mkdir(outDir, { recursive: true });
+  const raw = await recordings(path.join(voiceDir, "raw", lang));
+  const clips = {};
+  const edgeTts = await findEdgeTts();
+  const tmp = path.join(outDir, ".bake.mp3");
+  let spoken = 0;
+  let recorded = 0;
+
+  try {
+    for (const [key, words] of all) {
+      const id = slug(key);
+      const out = path.join(outDir, id + ".m4a");
+      const source = raw.get(id);
+      if (source) {
+        await toM4a(source, out);
+        recorded++;
+      } else if (await exists(out) && !argv.includes("--force")) {
+        /* ponytail: skip re-encoding existing clips; --force to rebuild all */
+      } else {
+        await speak(words, voice, rate, tmp, edgeTts);
+        await toM4a(tmp, out);
+        spoken++;
+      }
+      clips[key] = id + ".m4a";
+    }
+  } finally {
+    if (await exists(tmp)) await unlink(tmp);
+  }
+
+  const index = { voice: recorded ? voice + " + recordings" : voice, lang, clips };
+  await writeFile(path.join(outDir, "index.json"), JSON.stringify(index, null, 1) + "\n");
+  /* Same data as a script, which also loads when the page is opened from
+     disk (file://), where fetch() is blocked. */
+  await writeFile(
+    path.join(outDir, "index.js"),
+    "(window.GGVoice = window.GGVoice || {})[" + JSON.stringify(lang) + "] = " + JSON.stringify(index) + ";\n"
+  );
+
+  let bytes = 0;
+  for (const name of Object.values(clips)) {
+    const sz = (await stat(path.join(outDir, name))).size;
+    if (sz < 1500) throw new Error("clip too small: " + lang + "/" + name);
+    bytes += sz;
+  }
+
+  console.log(
+    lang + ": " + all.size + " clips (" + recorded + " recorded, " + spoken + " synthesised), " +
+    Math.round(bytes / 1024) + " KB total"
+  );
 }
-
-await writeFile(
-  path.join(outDir, "index.json"),
-  JSON.stringify({ voice: recorded ? voice + " + recordings" : voice, clips: index }, null, 1) + "\n"
-);
-
-let bytes = 0;
-for (const name of Object.keys(index)) {
-  const sz = (await stat(path.join(outDir, index[name]))).size;
-  if (sz < 1500) throw new Error("clip too small: " + index[name]);
-  bytes += sz;
-}
-
-console.log(
-  all.length + " clips (" + recorded + " recorded, " + spoken + " synthesised), " +
-  Math.round(bytes / 1024) + " KB total"
-);

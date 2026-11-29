@@ -25,24 +25,7 @@
   var askTimeout = 0;
   var lastInteraction = 0;
 
-  function rand(a, b) {
-    return a + Math.random() * (b - a);
-  }
-
-  function pick(arr) {
-    return arr[(Math.random() * arr.length) | 0];
-  }
-
-  function shuffle(arr) {
-    var i, j, t;
-    for (i = arr.length - 1; i > 0; i--) {
-      j = (Math.random() * (i + 1)) | 0;
-      t = arr[i];
-      arr[i] = arr[j];
-      arr[j] = t;
-    }
-    return arr;
-  }
+  var rand = GGScene.rand, pick = GGScene.pick, shuffle = GGScene.shuffle;
 
   function ensureCachedGrads() {
     var key = W + "x" + H;
@@ -180,7 +163,8 @@
     a.hopY = 0;
     scene.confetti(a.x, a.y);
     GGAudio.sparkle();
-    GGAudio.say("You found the " + a.name + "!");
+    GGAudio.animal(a.name);
+    GGAudio.say("You found the " + a.name + "!", { delay: 650 });
   }
 
   function onWrong(a) {
@@ -316,7 +300,7 @@
       ctx.save();
       ctx.translate(a.x, drawY);
       ctx.scale(a.sx, a.sy);
-      GGAnimals.draw(ctx, a.name, 0, 0, scaleMul, tAnim);
+      GGAnimals.draw(ctx, a.name, 0, 0, scaleMul, tAnim, a.mode === "found" ? "happy" : "");
       ctx.restore();
     }
 
