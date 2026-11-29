@@ -898,36 +898,36 @@
     ctx.translate(x, y);
 
     /* Tray Drop Shadow on grass */
-    ctx.fillStyle = "rgba(10, 45, 20, 0.28)";
+    ctx.fillStyle = "rgba(45, 35, 15, 0.26)";
     ctx.beginPath();
-    ctx.ellipse(0, h * 0.52, w * 0.5, h * 0.22, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, h * 0.54, w * 0.51, h * 0.22, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    /* Tray Body - soft ivory/white porcelain palette */
+    /* Tray Body - warm honey-wood storybook artist palette */
     var trayGrad = ctx.createLinearGradient(0, -h * 0.5, 0, h * 0.5);
-    trayGrad.addColorStop(0, "#ffffff");
-    trayGrad.addColorStop(0.65, "#f6fafe");
-    trayGrad.addColorStop(1, "#e5edf5");
+    trayGrad.addColorStop(0, "#fff8e8");
+    trayGrad.addColorStop(0.6, "#f5dfb8");
+    trayGrad.addColorStop(1, "#e0be8a");
 
     ctx.fillStyle = trayGrad;
     drawRoundedRect(0, 0, w, h, rad);
     ctx.fill();
 
-    /* Crisp border */
-    ctx.strokeStyle = "#c8d9e6";
-    ctx.lineWidth = 4;
+    /* Warm wooden rim border */
+    ctx.strokeStyle = "#b88248";
+    ctx.lineWidth = 4.5;
     ctx.stroke();
 
     /* Inner gloss on top rim */
-    ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+    ctx.fillStyle = "rgba(255, 253, 245, 0.65)";
     ctx.beginPath();
-    ctx.ellipse(0, -h * 0.32, w * 0.44, h * 0.16, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, -h * 0.32, w * 0.44, h * 0.15, 0, 0, Math.PI * 2);
     ctx.fill();
 
     /* Soft indented wells / grooves under each blob position */
     for (var i = 0; i < blobs.length; i++) {
       var bx = blobs[i].x - x;
-      ctx.fillStyle = "rgba(180, 200, 218, 0.35)";
+      ctx.fillStyle = "rgba(155, 110, 60, 0.22)";
       ctx.beginPath();
       ctx.ellipse(bx, h * 0.08, blobs[i].baseRadius * 0.92, blobs[i].baseRadius * 0.36, 0, 0, Math.PI * 2);
       ctx.fill();
@@ -958,27 +958,35 @@
     ctx.ellipse(0, h * 0.58, w * 0.65, h * 0.22, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    /* Bowl Outer White Ceramic Body */
-    ctx.beginPath();
-    ctx.ellipse(0, -h * 0.2, w * 0.5, h * 0.26, 0, 0, Math.PI * 2);
-    ctx.arc(0, 0, w * 0.5, 0, Math.PI);
-    ctx.closePath();
-
+    /* Bowl Outer Warm Cream Ceramic Body (seamless cup + rim) */
     var bowlGrad = ctx.createLinearGradient(-w * 0.5, -h * 0.3, w * 0.5, h * 0.5);
-    bowlGrad.addColorStop(0, "#ffffff");
-    bowlGrad.addColorStop(0.6, "#f4f8fb");
-    bowlGrad.addColorStop(1, "#d6e2eb");
+    bowlGrad.addColorStop(0, "#fffdf7");
+    bowlGrad.addColorStop(0.55, "#f7ead5");
+    bowlGrad.addColorStop(1, "#dfc29d");
+
+    ctx.beginPath();
+    ctx.moveTo(w * 0.5, -h * 0.2);
+    ctx.bezierCurveTo(w * 0.5, h * 0.72, -w * 0.5, h * 0.72, -w * 0.5, -h * 0.2);
+    ctx.closePath();
     ctx.fillStyle = bowlGrad;
     ctx.fill();
+    ctx.strokeStyle = "#a67b52";
+    ctx.lineWidth = 4.5;
+    ctx.stroke();
 
-    ctx.strokeStyle = "#9eb5c4";
+    /* Bowl Top Rim Ellipse */
+    ctx.beginPath();
+    ctx.ellipse(0, -h * 0.2, w * 0.5, h * 0.24, 0, 0, Math.PI * 2);
+    ctx.fillStyle = "#fff9ec";
+    ctx.fill();
+    ctx.strokeStyle = "#a67b52";
     ctx.lineWidth = 4.5;
     ctx.stroke();
 
     /* Inner Bowl Cavity */
-    ctx.fillStyle = "#1e3344";
+    ctx.fillStyle = "#3a281e";
     ctx.beginPath();
-    ctx.ellipse(0, -h * 0.2, w * 0.45, h * 0.22, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, -h * 0.2, w * 0.44, h * 0.19, 0, 0, Math.PI * 2);
     ctx.fill();
 
     /* Paint Liquid inside the bowl */
@@ -994,10 +1002,11 @@
     ctx.stroke();
 
     /* Front Body Gloss Arc */
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.55)";
-    ctx.lineWidth = 4.5;
+    ctx.strokeStyle = "rgba(255, 253, 245, 0.55)";
+    ctx.lineWidth = 4;
+    ctx.lineCap = "round";
     ctx.beginPath();
-    ctx.arc(0, 0, w * 0.44, Math.PI * 0.2, Math.PI * 0.8);
+    ctx.arc(0, -h * 0.08, w * 0.4, Math.PI * 0.24, Math.PI * 0.76);
     ctx.stroke();
 
     ctx.restore();

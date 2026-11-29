@@ -706,14 +706,33 @@
     drawRoundedRect(0, 0, w, h, rad);
     ctx.fill();
 
+    /* Subtle festive polka-dot wrapping paper pattern clipped to box */
+    ctx.save();
+    drawRoundedRect(0, 0, w, h, rad);
+    ctx.clip();
+    ctx.fillStyle = "rgba(255, 252, 240, 0.16)";
+    var dotR = Math.max(4, w * 0.048);
+    var dotPts = [
+      [-0.32, -0.28], [0.32, -0.28],
+      [-0.32, 0.28],  [0.32, 0.28],
+      [-0.18, 0.0],   [0.18, 0.0]
+    ];
+    for (var di = 0; di < dotPts.length; di++) {
+      ctx.beginPath();
+      ctx.arc(dotPts[di][0] * w, dotPts[di][1] * h, dotR, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
     ctx.strokeStyle = th.boxDark;
     ctx.lineWidth = 3.5;
+    drawRoundedRect(0, 0, w, h, rad);
     ctx.stroke();
 
-    /* Box Highlight Curve */
-    ctx.fillStyle = "rgba(255, 255, 255, 0.22)";
+    /* Soft warm top highlight */
+    ctx.fillStyle = "rgba(255, 252, 240, 0.24)";
     ctx.beginPath();
-    ctx.ellipse(0, -h * 0.28, w * 0.38, h * 0.14, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, -h * 0.3, w * 0.38, h * 0.12, 0, 0, Math.PI * 2);
     ctx.fill();
 
     /* Vertical Ribbon */
@@ -1032,7 +1051,7 @@
       ctx.save();
       ctx.translate(sa.x, sa.y + bounceHop);
       ctx.scale(sa.dir, 1);
-      GGAnimals.draw(ctx, sa.name, 0, 0, sa.scale, celebrateTime * 4);
+      GGAnimals.draw(ctx, sa.name, 0, 0, sa.scale, celebrateTime * 4, "happy");
       ctx.restore();
     }
 
@@ -1047,7 +1066,7 @@
       ctx.translate(ca.x, ca.y + heroBounce);
       ctx.scale(heroSquash, heroStretch);
       ctx.rotate(Math.sin(ca.bounceT * 2) * 0.08);
-      GGAnimals.draw(ctx, ca.name, 0, 0, ca.scale, celebrateTime * 3.5);
+      GGAnimals.draw(ctx, ca.name, 0, 0, ca.scale, celebrateTime * 3.5, "happy");
       ctx.restore();
     }
 

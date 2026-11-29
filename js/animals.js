@@ -4,7 +4,7 @@
 (function (global) {
   "use strict";
 
-  var INK = "#3a2010";
+  var INK = "#462816";
   var mood = "";      /* set per draw() call: "" or "happy" */
 
   function hexMix(a, b, t) {
@@ -48,27 +48,33 @@
     ctx.restore();
   }
 
-  /* Soft filled ellipse + darker outline. Light sits top-left. */
+  /* Soft filled ellipse + warm storybook outline. Light sits top-left. */
   function blob(ctx, x, y, rx, ry, key, light, mid, dark, rot) {
     ctx.save();
     ctx.translate(x, y);
     if (rot) ctx.rotate(rot);
-    /* Toy look: light top-left, a shaded far side, then a gloss cap. */
-    var g = rad(ctx, key, -rx * 0.35, -ry * 0.45, 0, 0, 0, Math.max(rx, ry), light, mid, hexMix(mid, dark, 0.55));
+    /* Storybook toy look: warm sunlit top-left, gentle shaded far side, soft highlight + bounce. */
+    var g = rad(ctx, key, -rx * 0.35, -ry * 0.45, 0, 0, 0, Math.max(rx, ry), light, mid, hexMix(mid, dark, 0.42));
     ctx.beginPath();
     ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
     ctx.fillStyle = g;
     ctx.fill();
-    ctx.strokeStyle = dark;
-    ctx.lineWidth = 2;
-    ctx.lineJoin = "round";
-    ctx.stroke();
-    if (rx > 7 && ry > 7) {
+    if (rx > 8 && ry > 8) {
       ctx.beginPath();
-      ctx.ellipse(-rx * 0.3, -ry * 0.52, rx * 0.42, ry * 0.2, -0.25, 0, Math.PI * 2);
-      ctx.fillStyle = "rgba(255,255,255,0.5)";
+      ctx.ellipse(-rx * 0.28, -ry * 0.5, rx * 0.38, ry * 0.17, -0.25, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(255,250,235,0.32)";
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(rx * 0.24, ry * 0.56, rx * 0.32, ry * 0.12, -0.2, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(255,238,200,0.16)";
       ctx.fill();
     }
+    ctx.beginPath();
+    ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+    ctx.strokeStyle = dark;
+    ctx.lineWidth = 2.2;
+    ctx.lineJoin = "round";
+    ctx.stroke();
     ctx.restore();
   }
 
@@ -141,10 +147,10 @@
     ctx.strokeStyle = INK;
     ctx.lineWidth = 1.6;
     ctx.stroke();
-    circle(ctx, r * 0.08, r * 0.1, r * 0.82, hexMix(iris === "#2a1a10" ? "#6a3a1a" : iris, "#000000", 0.1));
-    circle(ctx, r * 0.1, r * 0.14, r * 0.5, "#0d0805");
-    circle(ctx, r * 0.36, -r * 0.3, r * 0.3, "#fff");
-    circle(ctx, -r * 0.3, r * 0.38, r * 0.14, "rgba(255,255,255,0.85)");
+    circle(ctx, r * 0.08, r * 0.1, r * 0.84, hexMix(iris === "#2a1a10" ? "#7a4420" : iris, "#1a0e08", 0.12));
+    circle(ctx, r * 0.1, r * 0.14, r * 0.52, "#160c07");
+    circle(ctx, r * 0.34, -r * 0.3, r * 0.3, "#fffef8");
+    circle(ctx, -r * 0.28, r * 0.36, r * 0.15, "rgba(255,250,238,0.85)");
     ctx.restore();
   }
 
@@ -186,8 +192,8 @@
 
   function blush(ctx, x, y, s) {
     s = s || 1;
-    /* Soft-edged cheeks. */
-    var g = rad(ctx, "blush", 0, 0, 0, 0, 0, 1, "rgba(255,105,135,0.55)", "rgba(255,105,135,0)");
+    /* Soft-edged rosy cheeks. */
+    var g = rad(ctx, "blush", 0, 0, 0, 0, 0, 1, "rgba(255,118,128,0.48)", "rgba(255,118,128,0)");
     var k, sx;
     for (k = -1; k <= 1; k += 2) {
       sx = x + k * 21 * s;

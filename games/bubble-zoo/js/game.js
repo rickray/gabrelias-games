@@ -285,11 +285,18 @@
     ctx.fillStyle = "rgba(255,255,255,0.95)";
     ctx.fill();
 
-    /* Tiny lower glint */
+    /* Tiny lower glint + warm iridescent upper-right rim shimmer */
     ctx.beginPath();
     ctx.ellipse(r * 0.3, r * 0.28, r * 0.09, r * 0.05, 0.45, 0, Math.PI * 2);
-    ctx.fillStyle = "rgba(255,255,255,0.4)";
+    ctx.fillStyle = "rgba(255,255,245,0.48)";
     ctx.fill();
+
+    ctx.lineWidth = Math.max(2, r * 0.045);
+    ctx.lineCap = "round";
+    ctx.strokeStyle = "rgba(255,242,180,0.45)";
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.86, -Math.PI * 0.36, -Math.PI * 0.08);
+    ctx.stroke();
 
     ctx.restore();
   }

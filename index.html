@@ -38,37 +38,160 @@
     <p class="welcome-hi">Hi Gabrelia!</p>
     <p class="welcome-tap">Tap to play</p>
   </div>
+  <div class="hub-backdrop" aria-hidden="true">
+    <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMax slice">
+      <defs>
+        <radialGradient id="hub-sun-glow" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#fff8b8" stop-opacity="0.95"/>
+          <stop offset="45%" stop-color="#ffe27a" stop-opacity="0.4"/>
+          <stop offset="100%" stop-color="#ffe27a" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="hub-hill-far" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#b4df8c"/>
+          <stop offset="100%" stop-color="#8cc868"/>
+        </linearGradient>
+        <linearGradient id="hub-hill-mid" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#88d45c"/>
+          <stop offset="100%" stop-color="#5cb444"/>
+        </linearGradient>
+        <linearGradient id="hub-hill-front" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#6cc84c"/>
+          <stop offset="60%" stop-color="#4aa83c"/>
+          <stop offset="100%" stop-color="#338832"/>
+        </linearGradient>
+      </defs>
+      <!-- Warm sun -->
+      <circle cx="145" cy="115" r="180" fill="url(#hub-sun-glow)"/>
+      <circle cx="145" cy="115" r="54" fill="#ffe96b" stroke="#f5a623" stroke-width="4"/>
+      <circle cx="130" cy="100" r="17" fill="#fffef0" opacity="0.7"/>
+      <!-- Soft cream clouds -->
+      <g class="hub-cloud hc1" opacity="0.95">
+        <ellipse cx="220" cy="154" rx="74" ry="22" fill="#e6c8ba" opacity="0.35"/>
+        <circle cx="176" cy="138" r="34" fill="#fffdf8"/>
+        <circle cx="222" cy="122" r="46" fill="#fffdf8"/>
+        <circle cx="268" cy="140" r="32" fill="#fffdf8"/>
+        <ellipse cx="222" cy="148" rx="64" ry="22" fill="#fffdf8"/>
+      </g>
+      <g class="hub-cloud hc2" opacity="0.92">
+        <ellipse cx="760" cy="116" rx="58" ry="18" fill="#e6c8ba" opacity="0.3"/>
+        <circle cx="725" cy="104" r="28" fill="#fffdf8"/>
+        <circle cx="762" cy="92" r="36" fill="#fffdf8"/>
+        <circle cx="798" cy="106" r="26" fill="#fffdf8"/>
+        <ellipse cx="762" cy="112" rx="50" ry="18" fill="#fffdf8"/>
+      </g>
+      <!-- Far hill -->
+      <path d="M0 640 Q280 570 560 630 T1120 610 T1440 635 L1440 900 L0 900 Z" fill="url(#hub-hill-far)"/>
+      <!-- Distant storybook trees -->
+      <g transform="translate(135, 650)">
+        <rect x="-7" y="0" width="14" height="34" rx="4" fill="#8c5b3c"/>
+        <circle cx="-18" cy="-12" r="22" fill="#45993b"/>
+        <circle cx="18" cy="-10" r="20" fill="#45993b"/>
+        <circle cx="0" cy="-26" r="27" fill="#62bd49"/>
+        <circle cx="-10" cy="-32" r="14" fill="#98df68"/>
+      </g>
+      <g transform="translate(1305, 645) scale(1.1)">
+        <rect x="-7" y="0" width="14" height="34" rx="4" fill="#8c5b3c"/>
+        <circle cx="-18" cy="-12" r="22" fill="#45993b"/>
+        <circle cx="18" cy="-10" r="20" fill="#45993b"/>
+        <circle cx="0" cy="-26" r="27" fill="#62bd49"/>
+        <circle cx="-10" cy="-32" r="14" fill="#98df68"/>
+      </g>
+      <!-- Mid hill -->
+      <path d="M0 715 Q360 650 740 710 T1440 690 L1440 900 L0 900 Z" fill="url(#hub-hill-mid)"/>
+      <!-- Front hill + golden crest -->
+      <path d="M0 785 Q380 735 760 790 T1440 765 L1440 900 L0 900 Z" fill="url(#hub-hill-front)"/>
+      <path d="M0 785 Q380 735 760 790 T1440 765 L1440 778 Q1100 802 760 803 Q380 748 0 798 Z" fill="#fffabe" opacity="0.4"/>
+    </svg>
+  </div>
   <main class="hub">
     <header class="hero">
       <h1>Gabrelia's Games</h1>
     </header>
     <nav class="grid" aria-label="Games">
+      <!-- Hidden from home screen for now; game files remain intact
       <a class="tile tile-bubble" href="games/bubble-zoo/index.html">
         <span class="bubbles" aria-hidden="true">
           <span class="bubble b1"></span>
           <span class="bubble b2"></span>
           <span class="bubble b3"></span>
         </span>
-        <span class="tile-art" aria-hidden="true">🐼</span>
+        <span class="tile-art" aria-hidden="true">
+          <svg viewBox="0 0 96 96" width="84" height="84">
+            <circle cx="48" cy="48" r="41" fill="#ffffff" fill-opacity="0.22" stroke="#fffef8" stroke-width="3.5"/>
+            <path d="M22 36 A30 30 0 0 1 44 17" fill="none" stroke="#fffef8" stroke-width="4.5" stroke-linecap="round" opacity="0.88"/>
+            <circle cx="24" cy="46" r="3.2" fill="#fffef8" opacity="0.8"/>
+            <path d="M74 62 A30 30 0 0 1 54 78" fill="none" stroke="#aef0ff" stroke-width="3" stroke-linecap="round" opacity="0.7"/>
+            <circle cx="30" cy="34" r="10" fill="#462816"/>
+            <circle cx="66" cy="34" r="10" fill="#462816"/>
+            <ellipse cx="48" cy="52" rx="24" ry="21" fill="#fffdf7" stroke="#462816" stroke-width="3.2"/>
+            <ellipse cx="38" cy="50" rx="7.5" ry="9" transform="rotate(-14 38 50)" fill="#462816"/>
+            <ellipse cx="58" cy="50" rx="7.5" ry="9" transform="rotate(14 58 50)" fill="#462816"/>
+            <circle cx="39" cy="49" r="3.2" fill="#fffdf7"/>
+            <circle cx="57" cy="49" r="3.2" fill="#fffdf7"/>
+            <circle cx="40.2" cy="47.8" r="1.3" fill="#462816"/>
+            <circle cx="58.2" cy="47.8" r="1.3" fill="#462816"/>
+            <ellipse cx="32" cy="58" rx="4.5" ry="2.8" fill="#ff8ea0" opacity="0.65"/>
+            <ellipse cx="64" cy="58" rx="4.5" ry="2.8" fill="#ff8ea0" opacity="0.65"/>
+            <ellipse cx="48" cy="56" rx="4.5" ry="3.2" fill="#462816"/>
+            <path d="M43 61 Q48 66 53 61" fill="none" stroke="#462816" stroke-width="2.8" stroke-linecap="round"/>
+          </svg>
+        </span>
         <span class="tile-name">Bubble Zoo</span>
       </a>
+      -->
       <a class="tile tile-snack" href="games/snack-time/index.html">
         <span class="crumbs" aria-hidden="true">
           <span class="crumb c1"></span>
           <span class="crumb c2"></span>
           <span class="crumb c3"></span>
         </span>
-        <span class="tile-art" aria-hidden="true">🍌</span>
+        <span class="tile-art" aria-hidden="true">
+          <svg viewBox="0 0 96 96" width="84" height="84">
+            <!-- Rosy apple behind -->
+            <circle cx="62" cy="56" r="22" fill="#ff5a5f" stroke="#462816" stroke-width="3.2"/>
+            <ellipse cx="55" cy="48" rx="6" ry="9" transform="rotate(-22 55 48)" fill="#ff9ea2" opacity="0.55"/>
+            <path d="M62 34 Q63 26 68 23" fill="none" stroke="#6b3e20" stroke-width="3.5" stroke-linecap="round"/>
+            <path d="M64 31 Q76 23 80 33 Q71 38 64 31 Z" fill="#5ec44a" stroke="#462816" stroke-width="2.6" stroke-linejoin="round"/>
+            <!-- Cheerful golden banana -->
+            <path d="M22 68 Q40 78 60 56 Q68 46 66 34 Q54 49 38 56 Q27 60 20 56 Q16 62 22 68 Z" fill="#ffe04a" stroke="#462816" stroke-width="3.2" stroke-linejoin="round"/>
+            <path d="M28 63 Q44 68 58 50" fill="none" stroke="#fff9cc" stroke-width="3.2" stroke-linecap="round" opacity="0.8"/>
+            <circle cx="66" cy="33" r="3.4" fill="#6b3e20"/>
+          </svg>
+        </span>
         <span class="tile-name">Snack Time</span>
       </a>
+      <!-- Hidden from home screen for now; game files remain intact
       <a class="tile tile-seek" href="games/hide-and-seek/index.html">
         <span class="peeks" aria-hidden="true">
           <span class="peek p1"></span>
           <span class="peek p2"></span>
         </span>
-        <span class="tile-art" aria-hidden="true">🦁</span>
+        <span class="tile-art" aria-hidden="true">
+          <svg viewBox="0 0 96 96" width="84" height="84">
+            <g fill="#e87a24" stroke="#462816" stroke-width="3" stroke-linejoin="round">
+              <circle cx="48" cy="24" r="11"/>
+              <circle cx="64" cy="30" r="11"/>
+              <circle cx="71" cy="46" r="11"/>
+              <circle cx="32" cy="30" r="11"/>
+              <circle cx="25" cy="46" r="11"/>
+            </g>
+            <circle cx="34" cy="31" r="7" fill="#ffc44d" stroke="#462816" stroke-width="2.8"/>
+            <circle cx="62" cy="31" r="7" fill="#ffc44d" stroke="#462816" stroke-width="2.8"/>
+            <circle cx="48" cy="48" r="21" fill="#ffd25c" stroke="#462816" stroke-width="3.2"/>
+            <circle cx="40" cy="45" r="4.8" fill="#462816"/>
+            <circle cx="56" cy="45" r="4.8" fill="#462816"/>
+            <circle cx="41.6" cy="43.4" r="1.8" fill="#fffdf7"/>
+            <circle cx="57.6" cy="43.4" r="1.8" fill="#fffdf7"/>
+            <polygon points="44,52 52,52 48,56" fill="#d45a3a" stroke="#462816" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M12 78 Q12 60 28 60 Q36 52 48 56 Q60 52 68 60 Q84 60 84 78 Z" fill="#4eb848" stroke="#462816" stroke-width="3.2" stroke-linejoin="round"/>
+            <path d="M20 72 Q30 62 44 65" fill="none" stroke="#98e66c" stroke-width="3.5" stroke-linecap="round" opacity="0.7"/>
+            <circle cx="26" cy="70" r="3.5" fill="#ff7ca3"/>
+            <circle cx="68" cy="69" r="3.5" fill="#ffe15a"/>
+          </svg>
+        </span>
         <span class="tile-name">Hide and Seek</span>
       </a>
+      -->
       <!-- Hidden from home screen for now; game files remain intact
       <a class="tile tile-train" href="games/zoo-train/index.html">
         <span class="puffs" aria-hidden="true">
@@ -86,7 +209,17 @@
           <span class="spark k2"></span>
           <span class="spark k3"></span>
         </span>
-        <span class="tile-art" aria-hidden="true">🔤</span>
+        <span class="tile-art" aria-hidden="true">
+          <svg viewBox="0 0 96 96" width="84" height="84">
+            <!-- Chunky wooden toy block -->
+            <rect x="16" y="20" width="64" height="64" rx="16" fill="#e59a4a" stroke="#462816" stroke-width="3.2"/>
+            <rect x="16" y="14" width="64" height="62" rx="16" fill="#fff6dc" stroke="#462816" stroke-width="3.2"/>
+            <rect x="23" y="21" width="50" height="48" rx="10" fill="none" stroke="#f0c878" stroke-width="3"/>
+            <text x="48" y="59" text-anchor="middle" font-family="Avenir Next, Segoe UI, system-ui, sans-serif" font-weight="900" font-size="40" fill="#e8485a" stroke="#462816" stroke-width="2" paint-order="stroke">A</text>
+            <!-- Sparkle star -->
+            <path d="M77 14 L79.5 20.5 L86 23 L79.5 25.5 L77 32 L74.5 25.5 L68 23 L74.5 20.5 Z" fill="#ffe14a" stroke="#462816" stroke-width="2" stroke-linejoin="round"/>
+          </svg>
+        </span>
         <span class="tile-name">ABC Zoo</span>
       </a>
       <a class="tile tile-count" href="games/zoo-count/index.html">
@@ -95,7 +228,17 @@
           <span class="star-t st2"></span>
           <span class="star-t st3"></span>
         </span>
-        <span class="tile-art" aria-hidden="true">🔢</span>
+        <span class="tile-art" aria-hidden="true">
+          <svg viewBox="0 0 96 96" width="84" height="84">
+            <!-- Stacked counting blocks 1, 2, 3 -->
+            <rect x="12" y="46" width="34" height="34" rx="9" fill="#ffe15a" stroke="#462816" stroke-width="3"/>
+            <text x="29" y="71" text-anchor="middle" font-family="Avenir Next, Segoe UI, system-ui, sans-serif" font-weight="900" font-size="24" fill="#462816">1</text>
+            <rect x="50" y="46" width="34" height="34" rx="9" fill="#ff84a0" stroke="#462816" stroke-width="3"/>
+            <text x="67" y="71" text-anchor="middle" font-family="Avenir Next, Segoe UI, system-ui, sans-serif" font-weight="900" font-size="24" fill="#fffdf7">2</text>
+            <rect x="31" y="14" width="34" height="34" rx="9" fill="#fff6dc" stroke="#462816" stroke-width="3"/>
+            <text x="48" y="39" text-anchor="middle" font-family="Avenir Next, Segoe UI, system-ui, sans-serif" font-weight="900" font-size="24" fill="#2a8ae0">3</text>
+          </svg>
+        </span>
         <span class="tile-name">Zoo Count</span>
       </a>
       <a class="tile tile-letterpop" href="games/letter-pop/index.html">
@@ -104,7 +247,17 @@
           <span class="lb lb2"></span>
           <span class="lb lb3"></span>
         </span>
-        <span class="tile-art" aria-hidden="true">🎈</span>
+        <span class="tile-art" aria-hidden="true">
+          <svg viewBox="0 0 96 96" width="84" height="84">
+            <!-- String -->
+            <path d="M48 72 Q42 80 50 88" fill="none" stroke="#fff6dc" stroke-width="3.2" stroke-linecap="round"/>
+            <polygon points="44,73 52,73 48,66" fill="#ff5a7a" stroke="#462816" stroke-width="2.5" stroke-linejoin="round"/>
+            <!-- Glossy balloon -->
+            <ellipse cx="48" cy="40" rx="27" ry="30" fill="#ff5a7a" stroke="#462816" stroke-width="3.2"/>
+            <path d="M30 28 A20 22 0 0 1 42 16" fill="none" stroke="#fffdf7" stroke-width="4.2" stroke-linecap="round" opacity="0.8"/>
+            <text x="48" y="51" text-anchor="middle" font-family="Avenir Next, Segoe UI, system-ui, sans-serif" font-weight="900" font-size="32" fill="#fffdf7" stroke="#462816" stroke-width="2" paint-order="stroke">B</text>
+          </svg>
+        </span>
         <span class="tile-name">Letter Pop</span>
       </a>
       <a class="tile tile-whichbox" href="games/which-box/index.html">
@@ -113,7 +266,21 @@
           <span class="ribbon r2"></span>
           <span class="ribbon r3"></span>
         </span>
-        <span class="tile-art" aria-hidden="true">🎁</span>
+        <span class="tile-art" aria-hidden="true">
+          <svg viewBox="0 0 96 96" width="84" height="84">
+            <!-- Bow -->
+            <path d="M48 31 C34 14 22 22 28 32 C32 37 42 35 48 33 Z" fill="#ffe15a" stroke="#462816" stroke-width="3" stroke-linejoin="round"/>
+            <path d="M48 31 C62 14 74 22 68 32 C64 37 54 35 48 33 Z" fill="#ffe15a" stroke="#462816" stroke-width="3" stroke-linejoin="round"/>
+            <!-- Box body -->
+            <rect x="20" y="42" width="56" height="40" rx="8" fill="#fff6dc" stroke="#462816" stroke-width="3.2"/>
+            <!-- Vertical ribbon -->
+            <rect x="42" y="42" width="12" height="40" fill="#ffe15a" stroke="#462816" stroke-width="2.6"/>
+            <!-- Box lid -->
+            <rect x="15" y="30" width="66" height="16" rx="6" fill="#ff5a7a" stroke="#462816" stroke-width="3.2"/>
+            <rect x="42" y="30" width="12" height="16" fill="#ffe15a" stroke="#462816" stroke-width="2.6"/>
+            <circle cx="48" cy="31" r="6" fill="#ffbe3b" stroke="#462816" stroke-width="2.8"/>
+          </svg>
+        </span>
         <span class="tile-name">Which Box</span>
       </a>
       <a class="tile tile-colormix" href="games/color-mix/index.html">
@@ -122,7 +289,22 @@
           <span class="drop d2"></span>
           <span class="drop d3"></span>
         </span>
-        <span class="tile-art" aria-hidden="true">🎨</span>
+        <span class="tile-art" aria-hidden="true">
+          <svg viewBox="0 0 96 96" width="84" height="84">
+            <!-- Three paint drops above bowl -->
+            <path d="M28 16 Q35 28 28 34 Q21 28 28 16 Z" fill="#ff4d6d" stroke="#462816" stroke-width="2.6" stroke-linejoin="round"/>
+            <path d="M48 11 Q55 23 48 29 Q41 23 48 11 Z" fill="#ffe14a" stroke="#462816" stroke-width="2.6" stroke-linejoin="round"/>
+            <path d="M68 16 Q75 28 68 34 Q61 28 68 16 Z" fill="#3db8ff" stroke="#462816" stroke-width="2.6" stroke-linejoin="round"/>
+            <!-- Mixing bowl -->
+            <path d="M16 48 Q18 82 48 82 Q78 82 80 48 Z" fill="#fff6e6" stroke="#462816" stroke-width="3.2" stroke-linejoin="round"/>
+            <!-- Swirled paint surface -->
+            <ellipse cx="48" cy="48" rx="32" ry="11" fill="#8b5cf6" stroke="#462816" stroke-width="3"/>
+            <path d="M26 48 Q40 42 54 49 Q64 53 70 47" fill="none" stroke="#ff9a3c" stroke-width="5" stroke-linecap="round"/>
+            <path d="M32 51 Q46 56 60 48" fill="none" stroke="#5ad86a" stroke-width="4" stroke-linecap="round"/>
+            <!-- Bowl rim shine -->
+            <path d="M24 62 Q30 73 42 75" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" opacity="0.8"/>
+          </svg>
+        </span>
         <span class="tile-name">Color Mix</span>
       </a>
     </nav>

@@ -161,7 +161,14 @@
     a.sx = 1;
     a.sy = 1;
     a.hopY = 0;
-    scene.confetti(a.x, a.y);
+    scene.celebrate({
+      animal: a.name,
+      x: a.x,
+      y: a.y,
+      scale: a.size / 40,
+      duration: 2.8
+    });
+    GGAudio.cheer();
     GGAudio.sparkle();
     GGAudio.animal(a.name);
     GGAudio.say("You found the " + a.name + "!", { delay: 650 });
@@ -224,7 +231,7 @@
       }
       if (a.mode === "found") {
         updateFoundPose(a);
-        if (a.t > 1.45) {
+        if (a.t > 2.8) {
           nextRound();
           return;
         }

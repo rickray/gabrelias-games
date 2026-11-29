@@ -225,10 +225,16 @@
       a.t = -i * 0.08; // wave bounce
     }
 
-    scene.confetti(tile.x, tile.y);
+    scene.celebrate({
+      animal: currentAnimal,
+      x: tile.x,
+      y: tile.y,
+      duration: 2.8
+    });
     for (i = 0; i < animals.length; i++) {
       scene.sparkle(animals[i].x, animals[i].y);
     }
+    GGAudio.cheer();
     GGAudio.sparkle();
     GGAudio.say(NUMBER_WORDS[tile.num] + "!");
   }
@@ -328,7 +334,7 @@
       } else if (t.mode === "celebrate") {
         t.scale = 1.25 + Math.sin(t.t * 8) * 0.08;
         t.rot = Math.sin(t.t * 4) * 0.08;
-        if (t.t > 1.6) {
+        if (t.t > 2.8) {
           nextRound();
           return;
         }
@@ -373,7 +379,19 @@
     /* Shadow underneath */
     ctx.fillStyle = pal.shadow;
     ctx.beginPath();
-    ctx.ellipse(0, h * 0.48, w * 0.52, h * 0.2, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, h * 0.52, w * 0.52, h * 0.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    /* Chunky wooden-block bottom thickness lip */
+    var lip = 6;
+    ctx.fillStyle = pal.border;
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.5 + corner, -h * 0.5 + lip);
+    ctx.arcTo(w * 0.5, -h * 0.5 + lip, w * 0.5, h * 0.5 + lip, corner);
+    ctx.arcTo(w * 0.5, h * 0.5 + lip, -w * 0.5, h * 0.5 + lip, corner);
+    ctx.arcTo(-w * 0.5, h * 0.5 + lip, -w * 0.5, -h * 0.5 + lip, corner);
+    ctx.arcTo(-w * 0.5, -h * 0.5 + lip, w * 0.5, -h * 0.5 + lip, corner);
+    ctx.closePath();
     ctx.fill();
 
     /* Tile body with rounded rect */
@@ -392,13 +410,13 @@
     ctx.fill();
 
     ctx.strokeStyle = pal.border;
-    ctx.lineWidth = 5.5;
+    ctx.lineWidth = 5;
     ctx.stroke();
 
-    /* Specular highlight arc */
-    ctx.fillStyle = "rgba(255, 255, 255, 0.65)";
+    /* Soft warm top sheen */
+    ctx.fillStyle = "rgba(255, 253, 245, 0.42)";
     ctx.beginPath();
-    ctx.ellipse(0, -h * 0.22, w * 0.35, h * 0.16, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, -h * 0.25, w * 0.36, h * 0.14, 0, 0, Math.PI * 2);
     ctx.fill();
 
     /* Big numeral */

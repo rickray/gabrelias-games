@@ -218,6 +218,7 @@
     var line = letter + " is for " + animalName;
     GGAudio.animal(animalName);
     GGAudio.say(line, { delay: 650 });
+    return animalName;
   }
 
   function spawnBurst(x, y, color) {
@@ -256,17 +257,23 @@
     b.dieT = 0;
 
     GGAudio.pop();
+    GGAudio.cheer();
+    GGAudio.sparkle();
     spawnBurst(b.x, b.y, b.color);
     spawnRing(b.x, b.y, b.color, b.r);
-    scene.sparkle(b.x, b.y);
-    scene.confetti(b.x, b.y);
 
-    spawnAnimal(b.x, b.y, b.letter);
+    var revealed = spawnAnimal(b.x, b.y, b.letter);
+    scene.celebrate({
+      animal: revealed,
+      x: b.x,
+      y: b.y,
+      duration: 2.7
+    });
 
     busy = true;
     setTimeout(function () {
       pickNewTarget();
-    }, 1800);
+    }, 2750);
   }
 
   function onWrongBubble(b) {
@@ -399,14 +406,26 @@
     ctx.rotate(letterCard.rot);
     ctx.scale(s, s);
 
-    ctx.fillStyle = "rgba(20, 60, 90, 0.18)";
+    ctx.fillStyle = "rgba(65, 35, 10, 0.2)";
     ctx.beginPath();
-    ctx.ellipse(0, h * 0.46, w * 0.5, h * 0.2, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, h * 0.5, w * 0.52, h * 0.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    /* Chunky wooden-block bottom thickness lip */
+    var lipY = 6;
+    ctx.fillStyle = "#d47a1e";
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.5 + rad, -h * 0.5 + lipY);
+    ctx.arcTo(w * 0.5, -h * 0.5 + lipY, w * 0.5, h * 0.5 + lipY, rad);
+    ctx.arcTo(w * 0.5, h * 0.5 + lipY, -w * 0.5, h * 0.5 + lipY, rad);
+    ctx.arcTo(-w * 0.5, h * 0.5 + lipY, -w * 0.5, -h * 0.5 + lipY, rad);
+    ctx.arcTo(-w * 0.5, -h * 0.5 + lipY, w * 0.5, -h * 0.5 + lipY, rad);
+    ctx.closePath();
     ctx.fill();
 
     var bg = ctx.createLinearGradient(0, -h * 0.5, 0, h * 0.5);
-    bg.addColorStop(0, "#ffffff");
-    bg.addColorStop(1, "#fff4d0");
+    bg.addColorStop(0, "#fffdf6");
+    bg.addColorStop(1, "#ffecc2");
 
     ctx.fillStyle = bg;
     ctx.beginPath();
@@ -418,22 +437,33 @@
     ctx.closePath();
     ctx.fill();
 
-    ctx.strokeStyle = "#ff8a1a";
-    ctx.lineWidth = 5.5;
+    ctx.strokeStyle = "#f08a24";
+    ctx.lineWidth = 5;
     ctx.stroke();
 
-    ctx.fillStyle = "rgba(255, 255, 255, 0.65)";
+    var ir = Math.max(4, rad - 7);
+    var iw = w - 16;
+    var ih = h - 16;
+    ctx.strokeStyle = "rgba(240, 180, 90, 0.55)";
+    ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.ellipse(0, -h * 0.22, w * 0.38, h * 0.18, 0, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.moveTo(-iw * 0.5 + ir, -ih * 0.5);
+    ctx.arcTo(iw * 0.5, -ih * 0.5, iw * 0.5, ih * 0.5, ir);
+    ctx.arcTo(iw * 0.5, ih * 0.5, -iw * 0.5, ih * 0.5, ir);
+    ctx.arcTo(-iw * 0.5, ih * 0.5, -iw * 0.5, -ih * 0.5, ir);
+    ctx.arcTo(-iw * 0.5, -ih * 0.5, iw * 0.5, -ih * 0.5, ir);
+    ctx.closePath();
+    ctx.stroke();
 
-    ctx.font = "900 " + Math.floor(h * 0.68) + "px 'Avenir Next', 'Segoe UI', system-ui, sans-serif";
+    ctx.font = "900 " + Math.floor(h * 0.66) + "px 'Avenir Next', 'Segoe UI', system-ui, sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillStyle = "#c02070";
-    ctx.fillText(targetLetter, 0, 3);
-    ctx.fillStyle = "#ff4da0";
-    ctx.fillText(targetLetter, 0, 0);
+    ctx.lineJoin = "round";
+    ctx.strokeStyle = "#462816";
+    ctx.lineWidth = 4;
+    ctx.strokeText(targetLetter, 0, 1);
+    ctx.fillStyle = "#e8485a";
+    ctx.fillText(targetLetter, 0, 1);
 
     ctx.restore();
   }

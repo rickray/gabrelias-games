@@ -350,10 +350,16 @@
       chompFood.cy = chompFood.y + (chompFood.ty - chompFood.y) * k - Math.sin(k * Math.PI) * 70;
       if (!chompFood.landed && chompFood.t >= 0.38) {
         chompFood.landed = true;
-        scene.confetti(chompFood.tx, chompFood.ty);
+        GGAudio.cheer();
+        scene.celebrate({
+          animal: pair.animal,
+          x: chompFood.tx,
+          y: chompFood.ty,
+          duration: 2.6
+        });
         spawnCrumbs(chompFood.tx, chompFood.ty);
       }
-      if (chompFood.t > 1.55) {
+      if (chompFood.t > 3.0) {
         chompFood = null;
         nextRound();
       }

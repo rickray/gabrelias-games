@@ -165,8 +165,15 @@
     letterCard.scale = 1.35;
     letterCard.rot = rand(-0.15, 0.15);
 
-    scene.confetti(a.x, a.y);
+    scene.celebrate({
+      animal: a.name,
+      x: a.x,
+      y: a.y,
+      scale: a.size / 40,
+      duration: 2.8
+    });
     scene.sparkle(letterCard.x, letterCard.y);
+    GGAudio.cheer();
     GGAudio.sparkle();
     GGAudio.animal(a.name);
     GGAudio.say(a.name, { delay: 650 });
@@ -265,7 +272,7 @@
       }
       if (a.mode === "celebrate") {
         updateAnimalPose(a);
-        if (a.t > 1.5) {
+        if (a.t > 2.8) {
           nextRound();
           return;
         }
@@ -298,16 +305,28 @@
     ctx.rotate(letterCard.rot);
     ctx.scale(s, s);
 
-    /* Soft shadow */
-    ctx.fillStyle = "rgba(20, 60, 90, 0.18)";
+    /* Soft warm shadow */
+    ctx.fillStyle = "rgba(65, 35, 10, 0.2)";
     ctx.beginPath();
-    ctx.ellipse(0, h * 0.46, w * 0.5, h * 0.2, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, h * 0.5, w * 0.52, h * 0.2, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    /* Pill badge background */
+    /* Chunky wooden-block bottom thickness lip */
+    var lipY = 6;
+    ctx.fillStyle = "#d47a1e";
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.5 + rad, -h * 0.5 + lipY);
+    ctx.arcTo(w * 0.5, -h * 0.5 + lipY, w * 0.5, h * 0.5 + lipY, rad);
+    ctx.arcTo(w * 0.5, h * 0.5 + lipY, -w * 0.5, h * 0.5 + lipY, rad);
+    ctx.arcTo(-w * 0.5, h * 0.5 + lipY, -w * 0.5, -h * 0.5 + lipY, rad);
+    ctx.arcTo(-w * 0.5, -h * 0.5 + lipY, w * 0.5, -h * 0.5 + lipY, rad);
+    ctx.closePath();
+    ctx.fill();
+
+    /* Warm storybook card face */
     var bg = ctx.createLinearGradient(0, -h * 0.5, 0, h * 0.5);
-    bg.addColorStop(0, "#ffffff");
-    bg.addColorStop(1, "#fff4d0");
+    bg.addColorStop(0, "#fffdf6");
+    bg.addColorStop(1, "#ffecc2");
 
     ctx.fillStyle = bg;
     ctx.beginPath();
@@ -319,27 +338,35 @@
     ctx.closePath();
     ctx.fill();
 
-    ctx.strokeStyle = "#ff8a1a";
-    ctx.lineWidth = 5.5;
+    ctx.strokeStyle = "#f08a24";
+    ctx.lineWidth = 5;
     ctx.stroke();
 
-    /* Inner gloss highlight */
-    ctx.fillStyle = "rgba(255, 255, 255, 0.65)";
+    /* Inner storybook trim */
+    var ir = Math.max(4, rad - 7);
+    var iw = w - 16;
+    var ih = h - 16;
+    ctx.strokeStyle = "rgba(240, 180, 90, 0.55)";
+    ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.ellipse(0, -h * 0.22, w * 0.38, h * 0.18, 0, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.moveTo(-iw * 0.5 + ir, -ih * 0.5);
+    ctx.arcTo(iw * 0.5, -ih * 0.5, iw * 0.5, ih * 0.5, ir);
+    ctx.arcTo(iw * 0.5, ih * 0.5, -iw * 0.5, ih * 0.5, ir);
+    ctx.arcTo(-iw * 0.5, ih * 0.5, -iw * 0.5, -ih * 0.5, ir);
+    ctx.arcTo(-iw * 0.5, -ih * 0.5, iw * 0.5, -ih * 0.5, ir);
+    ctx.closePath();
+    ctx.stroke();
 
     /* Big vibrant letter */
-    ctx.fillStyle = "#e04090";
-    ctx.font = "900 " + Math.floor(h * 0.68) + "px 'Avenir Next', 'Segoe UI', system-ui, sans-serif";
+    ctx.font = "900 " + Math.floor(h * 0.66) + "px 'Avenir Next', 'Segoe UI', system-ui, sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-
-    /* Letter shadow & text */
-    ctx.fillStyle = "#c02070";
-    ctx.fillText(currentLetter, 0, 3);
-    ctx.fillStyle = "#ff4da0";
-    ctx.fillText(currentLetter, 0, 0);
+    ctx.lineJoin = "round";
+    ctx.strokeStyle = "#462816";
+    ctx.lineWidth = 4;
+    ctx.strokeText(currentLetter, 0, 1);
+    ctx.fillStyle = "#e8485a";
+    ctx.fillText(currentLetter, 0, 1);
 
     ctx.restore();
   }
