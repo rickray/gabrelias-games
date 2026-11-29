@@ -25,6 +25,112 @@
   var TAP_GAP = 40;        /* ms; ignores the double events touch screens send */
   var MAX_DPR = 2;         /* past this the Fire HD gains nothing but heat */
   var MAX_STEP = 0.033;    /* clamp dt so a stall cannot teleport anything */
+  var STATS_KEY = "gg-stats";
+  var IDLE_CUTOFF = 30;    /* seconds without a tap before play time pauses */
+
+  /* -------------------------------------------------------------- stats
+     On-device play tracker so parents can see which games are loved and
+     which go untouched. Stored in localStorage under "gg-stats". */
+
+  var GAMES = [
+    { id: "bubble-zoo",   name: "Bubble Zoo",    icon: "🐼" },
+    { id: "snack-time",   name: "Snack Time",    icon: "🍌" },
+    { id: "hide-and-seek",name: "Hide and Seek", icon: "🦁" },
+    { id: "zoo-train",    name: "Zoo Train",     icon: "🚂" },
+    { id: "abc-zoo",      name: "ABC Zoo",       icon: "🔤" },
+    { id: "zoo-count",    name: "Zoo Count",     icon: "🔢" },
+    { id: "letter-pop",   name: "Letter Pop",    icon: "🎈" },
+    { id: "number-train", name: "Number Train",  icon: "🚃" }
+  ];
+
+  function detectGameId() {
+    var path = (global.location && global.location.pathname) || "";
+    var m = path.match(/\/games\/([^\/]+)\//);
+    if (m && m[1]) return m[1];
+    return null;
+  }
+
+  function loadStats() {
+    var raw = null;
+    try {
+      raw = global.localStorage && global.localStorage.getItem(STATS_KEY);
+    } catch (e) {}
+    var data = null;
+    if (raw) {
+      try { data = JSON.parse(raw); } catch (e) { data = null; }
+    }
+    if (!data || typeof data !== "object" || !data.games) {
+      data = { since: Date.now(), games: {} };
+    }
+    return data;
+  }
+
+  function saveStats(data) {
+    try {
+      if (global.localStorage) {
+        global.localStorage.setItem(STATS_KEY, JSON.stringify(data));
+      }
+    } catch (e) {}
+  }
+
+  function ensureEntry(data, id) {
+    if (!data.games[id]) {
+      data.games[id] = {
+        launches: 0,
+        seconds: 0,
+        taps: 0,
+        lastPlayed: 0
+      };
+    }
+    return data.games[id];
+  }
+
+  function getStats() {
+    var data = loadStats();
+    var rows = [];
+    var totalSeconds = 0;
+    var totalLaunches = 0;
+    var totalTaps = 0;
+    var i, g, rec;
+    for (i = 0; i < GAMES.length; i++) {
+      g = GAMES[i];
+      rec = data.games[g.id] || { launches: 0, seconds: 0, taps: 0, lastPlayed: 0 };
+      var secs = Math.round(rec.seconds || 0);
+      var launches = rec.launches || 0;
+      var taps = rec.taps || 0;
+      totalSeconds += secs;
+      totalLaunches += launches;
+      totalTaps += taps;
+      rows.push({
+        id: g.id,
+        name: g.name,
+        icon: g.icon,
+        launches: launches,
+        seconds: secs,
+        taps: taps,
+        lastPlayed: rec.lastPlayed || 0
+      });
+    }
+    /* Sort most played first (by active play time, then launches, then taps) */
+    rows.sort(function (a, b) {
+      if (b.seconds !== a.seconds) return b.seconds - a.seconds;
+      if (b.launches !== a.launches) return b.launches - a.launches;
+      return b.taps - a.taps;
+    });
+    return {
+      since: data.since || Date.now(),
+      totalSeconds: totalSeconds,
+      totalLaunches: totalLaunches,
+      totalTaps: totalTaps,
+      games: rows
+    };
+  }
+
+  function resetStats() {
+    var fresh = { since: Date.now(), games: {} };
+    saveStats(fresh);
+    return getStats();
+  }
 
   /* The two corner buttons. The hub page has a sound toggle too, so this is
      callable on its own, without a canvas. */
@@ -69,6 +175,34 @@
     var raf = 0;
     var resizeTimer = 0;
 
+    /* Play tracking for this session */
+    var gameId = opts.id || detectGameId();
+    var pendingSeconds = 0;
+    var pendingTaps = 0;
+    var idleFor = 0;
+    var flushTimer = 0;
+
+    function flushStats() {
+      if (!gameId || (pendingSeconds <= 0 && pendingTaps <= 0)) return;
+      var data = loadStats();
+      var entry = ensureEntry(data, gameId);
+      entry.seconds = Math.round(((entry.seconds || 0) + pendingSeconds) * 10) / 10;
+      entry.taps = (entry.taps || 0) + pendingTaps;
+      entry.lastPlayed = Date.now();
+      pendingSeconds = 0;
+      pendingTaps = 0;
+      saveStats(data);
+    }
+
+    if (gameId) {
+      var initData = loadStats();
+      var initEntry = ensureEntry(initData, gameId);
+      initEntry.launches = (initEntry.launches || 0) + 1;
+      initEntry.lastPlayed = Date.now();
+      saveStats(initData);
+      flushTimer = setInterval(flushStats, 5000);
+    }
+
     function size() {
       var vw = global.innerWidth;
       var vh = global.innerHeight;
@@ -87,6 +221,10 @@
       var dt = Math.min(MAX_STEP, (now - lastFrame) / 1000);
       lastFrame = now;
       elapsed += dt;
+      idleFor += dt;
+      if (idleFor < IDLE_CUTOFF) {
+        pendingSeconds += dt;
+      }
       if (opts.frame) opts.frame(dt, elapsed);
       raf = global.requestAnimationFrame(frame);
     }
@@ -98,6 +236,7 @@
     }
 
     function halt() {
+      flushStats();
       if (!raf) return;
       global.cancelAnimationFrame(raf);
       raf = 0;
@@ -118,6 +257,8 @@
       var t = global.performance ? performance.now() : Date.now();
       if (t - lastTap < TAP_GAP) return;
       lastTap = t;
+      idleFor = 0;
+      pendingTaps++;
       /* Audio can only start from inside a real gesture, so every touch
          tries again until it takes. */
       GGAudio.unlock();
@@ -127,6 +268,12 @@
     }
 
     wireControls();
+
+    var homeBtn = document.querySelector(".home-btn");
+    if (homeBtn) {
+      homeBtn.addEventListener("click", flushStats);
+    }
+    global.addEventListener("pagehide", flushStats);
 
     /* ------------------------------------------------------------- events */
 
@@ -155,5 +302,10 @@
     run();
   }
 
-  global.GGShell = { mount: mount, wireControls: wireControls };
+  global.GGShell = {
+    mount: mount,
+    wireControls: wireControls,
+    getStats: getStats,
+    resetStats: resetStats
+  };
 })(window);

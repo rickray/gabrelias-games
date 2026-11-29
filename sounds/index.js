@@ -1,0 +1,1 @@
+window.GGSounds = {"sounds":{"bee":"bee.m4a","cat":"cat.m4a","duck":"duck.m4a","elephant":"elephant.m4a","frog":"frog.m4a","lion":"lion.m4a","monkey":"monkey.m4a","owl":"owl.m4a","penguin":"penguin.m4a","pig":"pig.m4a"}};

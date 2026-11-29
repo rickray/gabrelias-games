@@ -12,22 +12,9 @@
 
   var scene = GGScene.create({ ground: 0.76 });
 
-  /* Valid letter map — strictly only letters with corresponding animals */
-  var LETTER_ANIMALS = {
-    B: ["bunny", "bee", "butterfly"],
-    C: ["cat"],
-    D: ["duck"],
-    E: ["elephant"],
-    F: ["frog", "fish"],
-    G: ["giraffe"],
-    L: ["lion"],
-    M: ["monkey"],
-    O: ["owl"],
-    P: ["panda", "penguin", "pig"],
-    T: ["turtle"]
-  };
-
-  var VALID_LETTERS = ["B", "C", "D", "E", "F", "G", "L", "M", "O", "P", "T"];
+  /* Letters that start an animal name in the chosen language. */
+  var LETTER_ANIMALS = GGAnimals.LETTERS[GGAudio.lang()];
+  var VALID_LETTERS = Object.keys(LETTER_ANIMALS);
 
   var currentLetter = "B";
   var currentTargetAnimal = "bunny";
@@ -40,24 +27,7 @@
   var lastInteraction = 0;
   var dust = [];
 
-  function rand(a, b) {
-    return a + Math.random() * (b - a);
-  }
-
-  function pick(arr) {
-    return arr[(Math.random() * arr.length) | 0];
-  }
-
-  function shuffle(arr) {
-    var i, j, t;
-    for (i = arr.length - 1; i > 0; i--) {
-      j = (Math.random() * (i + 1)) | 0;
-      t = arr[i];
-      arr[i] = arr[j];
-      arr[j] = t;
-    }
-    return arr;
-  }
+  var rand = GGScene.rand, pick = GGScene.pick, shuffle = GGScene.shuffle;
 
   function getAnimalsForLetter(letter) {
     return LETTER_ANIMALS[letter] || [];
@@ -81,7 +51,7 @@
       askTimeout = 0;
     }
     var spoken = currentLetter + " is for " + currentTargetAnimal;
-    GGAudio.say(spoken, { rate: 0.86, pitch: 1.2 });
+    GGAudio.say(spoken);
   }
 
   function layout() {
@@ -198,7 +168,8 @@
     scene.confetti(a.x, a.y);
     scene.sparkle(letterCard.x, letterCard.y);
     GGAudio.sparkle();
-    GGAudio.say(a.name, { rate: 0.88, pitch: 1.25 });
+    GGAudio.animal(a.name);
+    GGAudio.say(a.name, { delay: 650 });
   }
 
   function onWrong(a) {
@@ -206,12 +177,10 @@
     a.t = 0;
     spawnDust(a.x, a.y + a.size * 0.55);
     GGAudio.wiggle();
-    GGAudio.say("That's the " + a.name, { rate: 0.86, pitch: 1.15 });
+    GGAudio.say("That's the " + a.name);
     GGAudio.say(currentLetter + " is for " + currentTargetAnimal, {
       delay: 1400,
-      interrupt: false,
-      rate: 0.86,
-      pitch: 1.2
+      interrupt: false
     });
     asked = true;
   }
@@ -418,7 +387,7 @@
       if (a.mode === "wiggle") {
         ctx.rotate(Math.sin(a.t * 26) * 0.14);
       }
-      GGAnimals.draw(ctx, a.name, 0, 0, scaleMul, tAnim);
+      GGAnimals.draw(ctx, a.name, 0, 0, scaleMul, tAnim, a.mode === "celebrate" ? "happy" : "");
       ctx.restore();
     }
 

@@ -38,24 +38,7 @@
   var askTimeout = 0;
   var NUMBER_WORDS = ["", "One", "Two", "Three"];
 
-  function rand(a, b) {
-    return a + Math.random() * (b - a);
-  }
-
-  function pick(arr) {
-    return arr[(Math.random() * arr.length) | 0];
-  }
-
-  function shuffle(arr) {
-    var i, j, t;
-    for (i = arr.length - 1; i > 0; i--) {
-      j = (Math.random() * (i + 1)) | 0;
-      t = arr[i];
-      arr[i] = arr[j];
-      arr[j] = t;
-    }
-    return arr;
-  }
+  var rand = GGScene.rand, pick = GGScene.pick, shuffle = GGScene.shuffle;
 
   function metrics() {
     var unit = Math.min(W, H);
@@ -114,7 +97,7 @@
         clearTimeout(askTimeout);
         askTimeout = 0;
       }
-      GGAudio.say("Find the " + (nextIdx + 1), { rate: 0.86, pitch: 1.2 });
+      GGAudio.say("Find the " + (nextIdx + 1));
     }
   }
 
@@ -493,7 +476,7 @@
     if (idx < 2) drawCoupler(x + w + m.gap * 0.5, y - h * 0.3);
 
     if (rider) {
-      GGAnimals.draw(ctx, rider, x + w * 0.5, y - h * 0.55, (Math.min(w, h) / 70), time * 0.2);
+      GGAnimals.draw(ctx, rider, x + w * 0.5, y - h * 0.55, (Math.min(w, h) / 70), time * 0.2, "happy");
     }
 
     ctx.restore();
@@ -686,21 +669,19 @@
       landed: false
     };
 
-    GGAudio.toot();
-    GGAudio.say(NUMBER_WORDS[slot + 1] + "!", { rate: 0.88, pitch: 1.25 });
+    GGAudio.animal(a.name);
+    GGAudio.say(NUMBER_WORDS[slot + 1] + "!", { delay: 650 });
   }
 
   function onWrongCar(carIdx) {
     carWiggle[carIdx] = 0.5;
     GGAudio.wiggle();
-    GGAudio.say("That's " + (carIdx + 1), { rate: 0.86, pitch: 1.15 });
+    GGAudio.say("That's " + (carIdx + 1));
     var want = nextEmptyCarIndex();
     if (want >= 0) {
       GGAudio.say("Find the " + (want + 1), {
         delay: 1300,
-        interrupt: false,
-        rate: 0.86,
-        pitch: 1.2
+        interrupt: false
       });
     }
     asked = true;
@@ -755,7 +736,7 @@
           puffTimer = 0;
           departBurst = false;
           GGAudio.cheer();
-          GGAudio.say("All aboard!", { delay: 250, rate: 0.88, pitch: 1.2 });
+          GGAudio.say("All aboard!", { delay: 250 });
           setTimeout(function () { GGAudio.chug(); }, 550);
         } else {
           promptNextCar();
@@ -826,7 +807,7 @@
       ctx.save();
       ctx.translate(hop.x, hop.y);
       ctx.scale(sx, sy);
-      GGAnimals.draw(ctx, hop.name, 0, 0, s, hop.t * 3);
+      GGAnimals.draw(ctx, hop.name, 0, 0, s, hop.t * 3, "happy");
       ctx.restore();
     }
 
@@ -857,7 +838,7 @@
         if (cars[carIdx]) {
           carWiggle[carIdx] = 0.5;
           GGAudio.wiggle();
-          GGAudio.say("Car " + (carIdx + 1) + " is full", { rate: 0.86, pitch: 1.15 });
+          GGAudio.say("Car " + (carIdx + 1) + " is full");
           return;
         }
 

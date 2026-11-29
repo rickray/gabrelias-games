@@ -35,24 +35,7 @@
     { bgTop: "#fbc2eb", bgBot: "#a6c1ee", border: "#9b51e0", text: "#561a8b", shadow: "rgba(100,30,140,0.22)" }
   ];
 
-  function rand(a, b) {
-    return a + Math.random() * (b - a);
-  }
-
-  function pick(arr) {
-    return arr[(Math.random() * arr.length) | 0];
-  }
-
-  function shuffle(arr) {
-    var i, j, t;
-    for (i = arr.length - 1; i > 0; i--) {
-      j = (Math.random() * (i + 1)) | 0;
-      t = arr[i];
-      arr[i] = arr[j];
-      arr[j] = t;
-    }
-    return arr;
-  }
+  var rand = GGScene.rand, pick = GGScene.pick, shuffle = GGScene.shuffle;
 
   function pluralAnimal(name) {
     if (name === "butterfly") return "butterflies";
@@ -67,7 +50,7 @@
       clearTimeout(askTimeout);
       askTimeout = 0;
     }
-    GGAudio.say("How many " + pluralAnimal(currentAnimal) + "?", { rate: 0.86, pitch: 1.2 });
+    GGAudio.say("How many " + pluralAnimal(currentAnimal) + "?");
   }
 
   function layout() {
@@ -247,7 +230,7 @@
       scene.sparkle(animals[i].x, animals[i].y);
     }
     GGAudio.sparkle();
-    GGAudio.say(NUMBER_WORDS[tile.num] + "!", { rate: 0.88, pitch: 1.25 });
+    GGAudio.say(NUMBER_WORDS[tile.num] + "!");
   }
 
   function onWrongTile(tile) {
@@ -255,12 +238,10 @@
     tile.t = 0;
     spawnDust(tile.x, tile.y + tile.h * 0.45);
     GGAudio.wiggle();
-    GGAudio.say("That's " + tile.num, { rate: 0.86, pitch: 1.15 });
+    GGAudio.say("That's " + tile.num);
     GGAudio.say("How many " + pluralAnimal(currentAnimal) + "?", {
       delay: 1300,
-      interrupt: false,
-      rate: 0.86,
-      pitch: 1.2
+      interrupt: false
     });
     asked = true;
   }
@@ -473,7 +454,7 @@
       ctx.save();
       ctx.translate(a.x, drawY);
       ctx.scale(a.sx, a.sy);
-      GGAnimals.draw(ctx, a.name, 0, 0, scaleMul, tAnim);
+      GGAnimals.draw(ctx, a.name, 0, 0, scaleMul, tAnim, a.mode === "celebrate" ? "happy" : "");
       ctx.restore();
     }
 
@@ -521,8 +502,8 @@
       if (a) {
         a.mode = "tap-hop";
         a.t = 0;
-        GGAudio.bounce();
-        GGAudio.say(a.name, { rate: 0.9, pitch: 1.2 });
+        GGAudio.animal(a.name);
+        GGAudio.say(a.name, { delay: 650 });
         return;
       }
 

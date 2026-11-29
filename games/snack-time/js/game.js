@@ -41,24 +41,7 @@
   var announced = false;
   var time = 0;
 
-  function rand(a, b) {
-    return a + Math.random() * (b - a);
-  }
-
-  function pick(arr) {
-    return arr[(Math.random() * arr.length) | 0];
-  }
-
-  function shuffle(arr) {
-    var i, j, t;
-    for (i = arr.length - 1; i > 0; i--) {
-      j = (Math.random() * (i + 1)) | 0;
-      t = arr[i];
-      arr[i] = arr[j];
-      arr[j] = t;
-    }
-    return arr;
-  }
+  var rand = GGScene.rand, pick = GGScene.pick, shuffle = GGScene.shuffle;
 
   function tileLayout() {
     var n = 3;
@@ -412,7 +395,7 @@
     ctx.save();
     ctx.translate(ap.x, ap.y);
     ctx.scale(sx, sy);
-    GGAnimals.draw(ctx, pair.animal, 0, 0, size / 40, tAnim);
+    GGAnimals.draw(ctx, pair.animal, 0, 0, size / 40, tAnim, animalAnim.mode === "chomp" ? "happy" : "");
     ctx.restore();
     if (animalAnim.mode !== "chomp") drawThought(ap.x, ap.y, size);
   }
@@ -487,8 +470,8 @@
         }
         if (hitAnimal(x, y)) {
           animalAnim = { mode: "wiggle", t: 0 };
-          GGAudio.bounce();
-          GGAudio.say("I'm the " + pair.animal + "!");
+          GGAudio.animal(pair.animal);
+          GGAudio.say("I'm the " + pair.animal + "!", { delay: 650 });
         }
         return;
       }
