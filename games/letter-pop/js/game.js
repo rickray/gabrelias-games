@@ -216,8 +216,12 @@
     });
 
     var line = letter + " is for " + animalName;
-    GGAudio.animal(animalName);
-    GGAudio.say(line, { delay: 650 });
+    GGAudio.animal(animalName, function () {
+      GGAudio.say(line, { delay: 500 });
+      setTimeout(function () {
+        pickNewTarget();
+      }, 2200);
+    });
     return animalName;
   }
 
@@ -267,13 +271,10 @@
       animal: revealed,
       x: b.x,
       y: b.y,
-      duration: 2.7
+      duration: 3.2
     });
 
     busy = true;
-    setTimeout(function () {
-      pickNewTarget();
-    }, 2750);
   }
 
   function onWrongBubble(b) {

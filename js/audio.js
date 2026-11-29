@@ -453,22 +453,37 @@
     });
   }
 
-  function animal(name) {
-    if (!live()) return;
+  function animal(name, onDone) {
+    var doneCalled = false;
+    function finish() {
+      if (doneCalled) return;
+      doneCalled = true;
+      if (onDone) onDone();
+    }
+    if (!live()) {
+      finish();
+      return;
+    }
     var t = now();
     var file = RECORDED[name];
     if (!file) {
       if (CALLS[name]) CALLS[name](t);
       else bounce();
+      if (onDone) setTimeout(finish, 550);
       return;
     }
     var url = soundBase() + file;
     if (FROM_DISK || !global.fetch) {
       var el = new global.Audio(url);
       el.volume = 0.9;
+      if (onDone) {
+        el.addEventListener("ended", finish);
+        el.addEventListener("error", finish);
+      }
       var started = el.play();
       if (started && started["catch"]) started["catch"](function () {
         if (CALLS[name]) CALLS[name](now());
+        if (onDone) setTimeout(finish, 550);
       });
       return;
     }
@@ -477,7 +492,10 @@
       return buf;
     });
     got.then(function (buf) {
-      if (muted) return;
+      if (muted) {
+        finish();
+        return;
+      }
       var src = ctx.createBufferSource();
       src.buffer = buf;
       /* A hair of pitch drift so repeats do not sound canned. */
@@ -487,9 +505,11 @@
       src.connect(g);
       g.connect(sfx);
       cleanup(src, [g]);
+      if (onDone) src.addEventListener("ended", finish);
       src.start(now() + 0.01);
     })["catch"](function () {
       if (CALLS[name]) CALLS[name](now());
+      if (onDone) setTimeout(finish, 550);
     });
   }
 
