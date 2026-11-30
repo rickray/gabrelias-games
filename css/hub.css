@@ -569,6 +569,32 @@ body {
   box-shadow: 0 2px 0 #1c7a5a, 0 6px 12px rgba(20, 90, 60, 0.16);
 }
 
+.tile-toybuilder {
+  background: linear-gradient(180deg, #48b8ff 0%, #5b7cff 55%, #7c52f5 100%);
+  border: 6px solid #fffdf5;
+  box-shadow: 0 8px 0 #4438b8, 0 14px 24px rgba(30, 25, 100, 0.22);
+  color: #fff;
+  text-shadow: 0 2px 0 rgba(35, 30, 110, 0.4);
+}
+
+.tile-toybuilder:active {
+  transform: translateY(6px);
+  box-shadow: 0 2px 0 #4438b8, 0 6px 12px rgba(30, 25, 100, 0.16);
+}
+
+.tile-jigsaw {
+  background: linear-gradient(180deg, #ffb347 0%, #ff7b54 55%, #f04e7c 100%);
+  border: 6px solid #fffdf5;
+  box-shadow: 0 8px 0 #c0305a, 0 14px 24px rgba(120, 30, 50, 0.22);
+  color: #fff;
+  text-shadow: 0 2px 0 rgba(130, 25, 45, 0.4);
+}
+
+.tile-jigsaw:active {
+  transform: translateY(6px);
+  box-shadow: 0 2px 0 #c0305a, 0 6px 12px rgba(120, 30, 50, 0.16);
+}
+
 @media (orientation: landscape) {
   .hero {
     padding: 8px 76px 12px;

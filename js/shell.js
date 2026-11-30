@@ -43,7 +43,9 @@
     { id: "which-box",    name: "Which Box",     icon: "🎁" },
     { id: "color-mix",    name: "Color Mix",     icon: "🎨" },
     { id: "spell-animal", name: "Spell the Animal", icon: "✏️" },
-    { id: "animal-maze",  name: "Animal Maze",   icon: "🧭" }
+    { id: "animal-maze",  name: "Animal Maze",   icon: "🧭" },
+    { id: "toy-builder",  name: "Toy Builder",   icon: "🚀" },
+    { id: "zoo-jigsaw",   name: "Zoo Jigsaw",    icon: "🧩" }
   ];
 
   function detectGameId() {
@@ -255,6 +257,8 @@
       };
     }
 
+    var activePtrId = null;
+
     function onTap(e) {
       e.preventDefault();
       var t = global.performance ? performance.now() : Date.now();
@@ -265,9 +269,38 @@
       /* Audio can only start from inside a real gesture, so every touch
          tries again until it takes. */
       GGAudio.unlock();
-      if (!opts.tap) return;
       var p = point(e);
-      opts.tap(p.x, p.y);
+      if (opts.dragStart) {
+        activePtrId = e.pointerId != null ? e.pointerId : "mouse";
+        if (e.pointerId != null && canvas.setPointerCapture) {
+          try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+        }
+        opts.dragStart(p.x, p.y);
+      }
+      if (opts.tap) opts.tap(p.x, p.y);
+    }
+
+    function onMove(e) {
+      if (activePtrId === null || !opts.dragMove) return;
+      if (e.pointerId != null && e.pointerId !== activePtrId) return;
+      e.preventDefault();
+      idleFor = 0;
+      var p = point(e);
+      opts.dragMove(p.x, p.y);
+    }
+
+    function onUp(e) {
+      if (activePtrId === null) return;
+      if (e.pointerId != null && e.pointerId !== activePtrId) return;
+      e.preventDefault();
+      activePtrId = null;
+      if (e.pointerId != null && canvas.releasePointerCapture) {
+        try { canvas.releasePointerCapture(e.pointerId); } catch (err) {}
+      }
+      if (opts.dragEnd) {
+        var p = point(e);
+        opts.dragEnd(p.x, p.y);
+      }
     }
 
     wireControls();
@@ -277,14 +310,31 @@
       homeBtn.addEventListener("click", flushStats);
     }
     global.addEventListener("pagehide", flushStats);
+    /* Reset game cleanly if restored from browser bfcache when returning from Home. */
+    global.addEventListener("pageshow", function (e) {
+      if (e.persisted && opts.start) {
+        activePtrId = null;
+        size();
+        opts.start();
+        run();
+      }
+    });
 
     /* ------------------------------------------------------------- events */
 
     if (global.PointerEvent) {
       canvas.addEventListener("pointerdown", onTap, { passive: false });
+      canvas.addEventListener("pointermove", onMove, { passive: false });
+      canvas.addEventListener("pointerup", onUp, { passive: false });
+      canvas.addEventListener("pointercancel", onUp, { passive: false });
     } else {
       canvas.addEventListener("touchstart", onTap, { passive: false });
+      canvas.addEventListener("touchmove", onMove, { passive: false });
+      canvas.addEventListener("touchend", onUp, { passive: false });
+      canvas.addEventListener("touchcancel", onUp, { passive: false });
       canvas.addEventListener("mousedown", onTap);
+      global.addEventListener("mousemove", onMove);
+      global.addEventListener("mouseup", onUp);
     }
     canvas.addEventListener("contextmenu", function (e) { e.preventDefault(); });
 

@@ -26,7 +26,9 @@ const jsFiles = [
   "games/spell-animal/js/words.js",
   "games/spell-animal/js/game.js",
   "games/animal-maze/js/maze.js",
-  "games/animal-maze/js/game.js"
+  "games/animal-maze/js/game.js",
+  "games/toy-builder/js/game.js",
+  "games/zoo-jigsaw/js/game.js"
 ];
 
 for (const f of jsFiles) {
@@ -50,7 +52,9 @@ const games = [
   "games/which-box",
   "games/color-mix",
   "games/spell-animal",
-  "games/animal-maze"
+  "games/animal-maze",
+  "games/toy-builder",
+  "games/zoo-jigsaw"
 ];
 
 for (const g of games) {
