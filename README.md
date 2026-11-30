@@ -1,6 +1,6 @@
-# Gabrelia's Games
+# Gabriela's Games
 
-One project with several short tap games for Gabrelia (about 4 years old). Built for Amazon Fire HD 11 (Silk first): big tap targets, bright colors, short sessions. No accounts, ads, or in-app purchases. A service worker caches the whole site, so after one visit it works fully offline.
+One project with several short tap games for Gabriela (about 4 years old). Built for Amazon Fire HD 11 (Silk first): big tap targets, bright colors, short sessions. No accounts, ads, or in-app purchases. A service worker caches the whole site, so after one visit it works fully offline.
 
 ## Play
 
@@ -26,6 +26,10 @@ The old standalone Bubble Zoo site still works for now: https://rickray.github.i
 - **Letter Pop** — pop floating letter bubbles to reveal hidden animals and hear their letters. Lives in `games/letter-pop/`.
 - **Which Box** — watch animals hop into gift boxes, then guess which box they're in. Lives in `games/which-box/`.
 - **Color Mix** — mix bright paint colors in the garden bowl to make target colors. Lives in `games/color-mix/`.
+- **Spell the Animal** — tap letter tiles in order to spell the animal's name. Each letter says its name when tapped. Five levels of three words each: short words with see-through letters first, then no help, extra wrong letters, and longer words up to BUTTERFLY. A wrong tap shows the next letter faintly. Spanish uses Spanish names. Lives in `games/spell-animal/`.
+- **Animal Maze** — drag the animal through a garden maze to its house. Each win is the next level, and the mazes grow from 4×3 to 12×7, with bonus stars hidden in dead ends. If she is stuck for 14 seconds, the next few steps light up. Lives in `games/animal-maze/`.
+
+Spell the Animal and Animal Maze are for when she is older (about 5). Each one starts over at level 1 whenever she opens it from the home page.
 
 Every screen, including the home page, has a speaker button (top right) that mutes all sounds and voices. The setting is remembered across visits and across games.
 
@@ -36,7 +40,7 @@ The home page also has an **EN / ES** switch beside the speaker. It picks the na
 Every game automatically tracks on-device how often it is opened, active play time (pausing if idle for 30 seconds or backgrounded), total taps, and when it was last played. To view the ranked dashboard on the tablet:
 
 - Tap the `"No ads · No accounts · Plays offline"` footer at the bottom of the home screen **5 times** (or press and hold it for 3 seconds), or open `?stats` / `#stats`.
-- Shows all 9 games ranked from most-played to unplayed, with a **Download JSON** button and a two-tap **Reset Stats** button.
+- Shows all 11 games ranked from most-played to unplayed, with a **Download JSON** button and a two-tap **Reset Stats** button.
 
 ## How it is put together
 
@@ -88,7 +92,7 @@ English is Ana (`en-US-AnaNeural`, a child's voice); Spanish is Dalia (`es-MX-Da
 
 Games always build the **English** line (`"Where's the " + name + "?"`), and that string is the key in every language's index. The baker holds each language's wording for the same key, so a game never needs to know which language is on, and Spanish grammar (el/la, cuántos/cuántas) is handled once, in the baker.
 
-183 clips per language, listed in `voice/<lang>/index.json`. Sentences are stored as reusable fragments — "The lion wants" plus "a banana", "B is for" plus "bunny" — so Snack Time and ABC Zoo do not need a clip for every combination. `GGAudio.say()` matches a line against the available clips longest-first and plays the pieces back to back.
+229 clips per language, listed in `voice/<lang>/index.json`. Sentences are stored as reusable fragments — "The lion wants" plus "a banana", "B is for" plus "bunny" — so Snack Time and ABC Zoo do not need a clip for every combination. `GGAudio.say()` matches a line against the available clips longest-first and plays the pieces back to back.
 
 **To use a real human voice** — which is what a 4-year-old actually wants — drop recordings into `voice/raw/<lang>/` named after the slugs printed by `--list` (`wheres-the-lion.wav`, `yum.wav`, …) and re-run the baker. Recordings always win over synthesis, and you can do them a handful at a time; anything missing stays synthesised.
 
@@ -116,7 +120,7 @@ Everything is drawn with canvas shapes — no image files — in a glossy "candy
 
 `GGAnimals.draw(ctx, name, x, y, scale, t, mood)` takes an optional `mood`; `"happy"` swaps in smiling eyes and an open laughing mouth. Every game uses it for its "you got it" moment.
 
-Gradients are built once and cached, and nothing uses `ctx.shadowBlur`, which is far too slow for a tablet — soft shadows are gradient ellipses instead. All nine games hold 60 fps at 2048×1200.
+Gradients are built once and cached, and nothing uses `ctx.shadowBlur`, which is far too slow for a tablet — soft shadows are gradient ellipses instead. The original nine games hold 60 fps at 2048×1200.
 
 ## Add another game later
 

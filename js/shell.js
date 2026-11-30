@@ -41,7 +41,9 @@
     { id: "zoo-count",    name: "Zoo Count",     icon: "🔢" },
     { id: "letter-pop",   name: "Letter Pop",    icon: "🎈" },
     { id: "which-box",    name: "Which Box",     icon: "🎁" },
-    { id: "color-mix",    name: "Color Mix",     icon: "🎨" }
+    { id: "color-mix",    name: "Color Mix",     icon: "🎨" },
+    { id: "spell-animal", name: "Spell the Animal", icon: "✏️" },
+    { id: "animal-maze",  name: "Animal Maze",   icon: "🧭" }
   ];
 
   function detectGameId() {

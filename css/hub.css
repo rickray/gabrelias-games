@@ -541,6 +541,34 @@ body {
   50% { transform: translateY(-8px) scale(1.15); }
 }
 
+/* Tile Spell the Animal: sunny letter-block yellow to coral */
+.tile-spell {
+  background: linear-gradient(180deg, #ffb52e 0%, #ff8a3d 55%, #ff5e7a 100%);
+  border: 6px solid #fff;
+  box-shadow: 0 8px 0 #c4453a, 0 14px 24px rgba(120, 40, 20, 0.2);
+  color: #fff;
+  text-shadow: 0 2px 0 rgba(140, 40, 15, 0.4);
+}
+
+.tile-spell:active {
+  transform: translateY(6px);
+  box-shadow: 0 2px 0 #c4453a, 0 6px 12px rgba(120, 40, 20, 0.16);
+}
+
+/* Tile Animal Maze: garden hedge greens */
+.tile-maze {
+  background: linear-gradient(180deg, #7ad957 0%, #3fb37a 55%, #1f9e9a 100%);
+  border: 6px solid #fff;
+  box-shadow: 0 8px 0 #1c7a5a, 0 14px 24px rgba(20, 90, 60, 0.2);
+  color: #fff;
+  text-shadow: 0 2px 0 rgba(15, 80, 50, 0.4);
+}
+
+.tile-maze:active {
+  transform: translateY(6px);
+  box-shadow: 0 2px 0 #1c7a5a, 0 6px 12px rgba(20, 90, 60, 0.16);
+}
+
 @media (orientation: landscape) {
   .hero {
     padding: 8px 76px 12px;

@@ -22,7 +22,11 @@ const jsFiles = [
   "games/zoo-count/js/game.js",
   "games/letter-pop/js/game.js",
   "games/which-box/js/game.js",
-  "games/color-mix/js/game.js"
+  "games/color-mix/js/game.js",
+  "games/spell-animal/js/words.js",
+  "games/spell-animal/js/game.js",
+  "games/animal-maze/js/maze.js",
+  "games/animal-maze/js/game.js"
 ];
 
 for (const f of jsFiles) {
@@ -34,7 +38,7 @@ for (const f of jsFiles) {
 }
 console.log(`✓ All ${jsFiles.length} JavaScript files passed node -c syntax checks.`);
 
-// 2. Check all 9 games have index.html and that all referenced scripts and stylesheets exist
+// 2. Check all games have index.html and that all referenced scripts and stylesheets exist
 const games = [
   "games/bubble-zoo",
   "games/snack-time",
@@ -44,7 +48,9 @@ const games = [
   "games/zoo-count",
   "games/letter-pop",
   "games/which-box",
-  "games/color-mix"
+  "games/color-mix",
+  "games/spell-animal",
+  "games/animal-maze"
 ];
 
 for (const g of games) {
@@ -58,7 +64,7 @@ for (const g of games) {
   if (!content.includes('href="../../index.html"')) {
     throw new Error(`Home button href in ${g}/index.html does not link to ../../index.html`);
   }
-  if (!content.includes('aria-label="Gabrelia\'s Games home"')) {
+  if (!content.includes('aria-label="Gabriela\'s Games home"')) {
     throw new Error(`Home button aria-label in ${g}/index.html is incorrect`);
   }
 
@@ -82,7 +88,7 @@ for (const g of games) {
 }
 console.log(`✓ All ${games.length} game index.html files verified with valid scripts, css links, and home buttons.`);
 
-// 3. Verify root index.html has 9 tiles and links
+// 3. Verify root index.html has a tile per game and links
 const rootHtml = fs.readFileSync(path.join(root, "index.html"), "utf8");
 for (const g of games) {
   const expectedLink = `${g}/index.html`;
@@ -90,7 +96,7 @@ for (const g of games) {
     throw new Error(`Root index.html is missing link to ${expectedLink}`);
   }
 }
-console.log("✓ Root index.html links to all 9 game tiles.");
+console.log(`✓ Root index.html links to all ${games.length} game tiles.`);
 
 // 4. Verify sw.js FILES array contains all existing game files
 const swContent = fs.readFileSync(path.join(root, "sw.js"), "utf8");
@@ -206,6 +212,17 @@ for (const lang of ["en", "es"]) {
   }
   for (const n of [1, 2, 3]) spoken.push("Find the " + n, "Car " + n + " is full");
   spoken.push("All aboard!", "Yum!", "That's a banana");
+  // Spell the Animal: each tile's letter, the prompt, and the cheers.
+  const spellWords = scriptData("games/spell-animal/js/words.js", (w) => w.GGSpellWords)[lang];
+  for (const [a, word] of Object.entries(spellWords)) {
+    if (!allAnimals.includes(a)) throw new Error(`${lang}: spell word for unknown animal ${a}`);
+    const expected = (lang === "es" ? ES_NAMES[a] : a).toUpperCase();
+    if (word !== expected || !/^[A-Z]+$/.test(word)) throw new Error(`${lang}: spell word ${word} should be plain ${expected}`);
+    spoken.push("Spell " + a);
+  }
+  for (const L of "ABCDEFGHIJKLMNOPQRSTUVWXYZ") spoken.push(L);
+  spoken.push("Great spelling!", "Next level!", "Home sweet home!");
+  for (const a of allAnimals) spoken.push("Help the " + a + " get home!");
   for (const line of spoken) {
     if (!segment(line)) throw new Error(`${lang}: no baked clip for "${line}"`);
   }

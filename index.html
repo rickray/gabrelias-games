@@ -7,8 +7,8 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="theme-color" content="#6fbfff">
-  <meta name="description" content="Gabrelia's Games — bright tap games for little kids.">
-  <title>Gabrelia's Games</title>
+  <meta name="description" content="Gabriela's Games — bright tap games for little kids.">
+  <title>Gabriela's Games</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="css/hub.css">
   <link rel="stylesheet" href="css/controls.css">
@@ -30,12 +30,12 @@
     <button type="button" data-lang="en" aria-pressed="true">EN</button>
     <button type="button" data-lang="es" aria-pressed="false">ES</button>
   </div>
-  <div class="welcome" id="welcome" role="button" tabindex="0" aria-label="Hi Gabrelia! Tap to play">
+  <div class="welcome" id="welcome" role="button" tabindex="0" aria-label="Hi Gabriela! Tap to play">
     <span class="star s1" aria-hidden="true">✦</span>
     <span class="star s2" aria-hidden="true">✦</span>
     <span class="star s3" aria-hidden="true">✦</span>
     <span class="star s4" aria-hidden="true">✦</span>
-    <p class="welcome-hi">Hi Gabrelia!</p>
+    <p class="welcome-hi">Hi Gabriela!</p>
     <p class="welcome-tap">Tap to play</p>
   </div>
   <div class="hub-backdrop" aria-hidden="true">
@@ -105,7 +105,7 @@
   </div>
   <main class="hub">
     <header class="hero">
-      <h1>Gabrelia's Games</h1>
+      <h1>Gabriela's Games</h1>
     </header>
     <nav class="grid" aria-label="Games">
       <!-- Hidden from home screen for now; game files remain intact
@@ -307,6 +307,54 @@
         </span>
         <span class="tile-name">Color Mix</span>
       </a>
+      <a class="tile tile-spell" href="games/spell-animal/index.html">
+        <span class="paint-drops" aria-hidden="true">
+          <span class="drop d1"></span>
+          <span class="drop d2"></span>
+          <span class="drop d3"></span>
+        </span>
+        <span class="tile-art" aria-hidden="true">
+          <svg viewBox="0 0 96 96" width="84" height="84">
+            <!-- Three letter blocks spelling CAT -->
+            <g stroke="#462816" stroke-width="3" stroke-linejoin="round">
+              <rect x="6" y="40" width="26" height="28" rx="7" fill="#ffe259"/>
+              <rect x="35" y="30" width="26" height="28" rx="7" fill="#ff9a9e"/>
+              <rect x="64" y="40" width="26" height="28" rx="7" fill="#84fab0"/>
+            </g>
+            <g font-family="Avenir Next, Segoe UI, system-ui, sans-serif" font-weight="900" font-size="21" text-anchor="middle" fill="#462816">
+              <text x="19" y="62">C</text>
+              <text x="48" y="52">A</text>
+              <text x="77" y="62">T</text>
+            </g>
+            <!-- Sparkle star -->
+            <path d="M48 8 L51 16 L59 18 L51 21 L48 29 L45 21 L37 18 L45 16 Z" fill="#fff6a8" stroke="#462816" stroke-width="2.4" stroke-linejoin="round"/>
+            <path d="M14 80 Q48 90 82 80" fill="none" stroke="#fffef8" stroke-width="4" stroke-linecap="round" opacity="0.85"/>
+          </svg>
+        </span>
+        <span class="tile-name">Spell the Animal</span>
+      </a>
+      <a class="tile tile-maze" href="games/animal-maze/index.html">
+        <span class="paint-drops" aria-hidden="true">
+          <span class="drop d1"></span>
+          <span class="drop d2"></span>
+          <span class="drop d3"></span>
+        </span>
+        <span class="tile-art" aria-hidden="true">
+          <svg viewBox="0 0 96 96" width="84" height="84">
+            <!-- Hedge maze with a sandy path -->
+            <rect x="8" y="12" width="80" height="72" rx="14" fill="#4fae3e" stroke="#462816" stroke-width="3"/>
+            <path d="M22 26 H52 V44 H30 V68 H74 V52" fill="none" stroke="#fbe7bd" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M22 26 H52 V44 H30 V68 H60" fill="none" stroke="#ff8040" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1 7"/>
+            <!-- Little house -->
+            <path d="M64 42 L74 32 L84 42 Z" fill="#e8453c" stroke="#462816" stroke-width="2.6" stroke-linejoin="round"/>
+            <rect x="66" y="42" width="16" height="13" rx="2" fill="#ffb3c6" stroke="#462816" stroke-width="2.6"/>
+            <!-- Star -->
+            <path d="M72 20 L74 25 L79 25 L75 28 L77 33 L72 30 L67 33 L69 28 L65 25 L70 25 Z" fill="#ffd93d" stroke="#462816" stroke-width="2" stroke-linejoin="round"/>
+            <circle cx="22" cy="26" r="7" fill="#ffd25c" stroke="#462816" stroke-width="2.6"/>
+          </svg>
+        </span>
+        <span class="tile-name">Animal Maze</span>
+      </a>
     </nav>
     <footer class="parents">
       <p id="parent-trigger" role="button" tabindex="0" title="Tap 5 times or hold for Parent Stats">No ads &middot; No accounts &middot; Plays offline</p>
@@ -316,7 +364,7 @@
     <div class="stats-card">
       <div class="stats-head">
         <div>
-          <h2 id="stats-title">Gabrelia's Play Stats</h2>
+          <h2 id="stats-title">Gabriela's Play Stats</h2>
           <p class="stats-sub" id="stats-since"></p>
         </div>
         <button class="stats-close" id="stats-close" type="button" aria-label="Close stats">&times;</button>
@@ -549,7 +597,7 @@
           var a = document.createElement("a");
           var day = new Date().toISOString().slice(0, 10);
           a.href = url;
-          a.download = "gabrelias-games-stats-" + day + ".json";
+          a.download = "gabrielas-games-stats-" + day + ".json";
           document.body.appendChild(a);
           a.click();
           document.body.removeChild(a);

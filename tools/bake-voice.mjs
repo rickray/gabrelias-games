@@ -143,6 +143,24 @@ function lines(lang) {
     add("Find the " + n, "Busca el " + NUMBER_WORDS.es[n].toLowerCase());
     add("Car " + n + " is full", "¡El vagón " + NUMBER_WORDS.es[n].toLowerCase() + " está lleno!");
   }
+
+  /* Spell the Animal. Every tile says its letter; the text is spelled out
+     so the voice says "ay", not "uh". "Spell" + "lion" reuses the names. */
+  const ABC = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+  const EN_ABC = ["ay", "bee", "see", "dee", "ee", "ef", "jee", "aitch", "eye", "jay", "kay", "el", "em",
+    "en", "oh", "pee", "cue", "ar", "ess", "tee", "you", "vee", "double you", "ex", "why", "zee"];
+  const ES_ABC = ["a", "be", "ce", "de", "e", "efe", "ge", "hache", "i", "jota", "ka", "ele", "eme",
+    "ene", "o", "pe", "cu", "erre", "ese", "te", "u", "uve", "doble uve", "equis", "ye", "zeta"];
+  ABC.forEach((L, i) => map.set(L, es ? ES_ABC[i] : EN_ABC[i]));
+  add("Spell", "Escribe");
+  add("Great spelling!", "¡Muy bien escrito!");
+  add("Next level!", "¡Siguiente nivel!");
+
+  /* Animal Maze. */
+  for (const a of ANIMALS) {
+    add("Help the " + a + " get home!", "¡Ayuda " + (fem(a) ? "a la " : "al ") + ES[a][0] + " a llegar a casa!");
+  }
+  add("Home sweet home!", "¡Llegaste a casa!");
   return map;
 }
 

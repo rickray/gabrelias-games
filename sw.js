@@ -8,7 +8,7 @@
    VERSION only needs bumping to force-drop everything at once, e.g. after
    renaming files. Ordinary content changes now propagate on their own. */
 
-var VERSION = "12";
+var VERSION = "13";
 var CACHE = "gabrelias-games-v" + VERSION;
 
 var FILES = [
@@ -45,6 +45,12 @@ var FILES = [
   "games/which-box/js/game.js",
   "games/color-mix/index.html",
   "games/color-mix/js/game.js",
+  "games/spell-animal/index.html",
+  "games/spell-animal/js/words.js",
+  "games/spell-animal/js/game.js",
+  "games/animal-maze/index.html",
+  "games/animal-maze/js/maze.js",
+  "games/animal-maze/js/game.js",
   "voice/en/index.json",
   "voice/en/index.js",
   "voice/es/index.json",
