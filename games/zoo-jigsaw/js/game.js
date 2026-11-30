@@ -28,12 +28,25 @@
 
   /* --------------------------------------------------------------- state */
 
-  var PUZZLES_PER_STAGE = 3;
+  function starsForStage(st) {
+    return st < 2 ? 3 : st < 4 ? 4 : 5;
+  }
+
+  function badgeWidth(st) {
+    return 62 + starsForStage(st) * 38;
+  }
+
   var STAGES = [
-    { cols: 2, rows: 2, ghost: true  }, /* Stage 1: 4 pieces + ghost hint */
-    { cols: 2, rows: 2, ghost: false }, /* Stage 2: 4 pieces, no hint */
-    { cols: 3, rows: 2, ghost: true  }, /* Stage 3: 6 pieces + ghost hint */
-    { cols: 3, rows: 2, ghost: false }  /* Stage 4: 6 pieces, no hint */
+    { cols: 2, rows: 2, ghost: true  }, /* Stage 1:  4 pieces + ghost hint */
+    { cols: 2, rows: 2, ghost: false }, /* Stage 2:  4 pieces, no hint */
+    { cols: 3, rows: 2, ghost: true  }, /* Stage 3:  6 pieces + ghost hint */
+    { cols: 3, rows: 2, ghost: false }, /* Stage 4:  6 pieces, no hint */
+    { cols: 3, rows: 3, ghost: true  }, /* Stage 5:  9 pieces + ghost hint */
+    { cols: 3, rows: 3, ghost: false }, /* Stage 6:  9 pieces, no hint */
+    { cols: 4, rows: 3, ghost: true  }, /* Stage 7: 12 pieces + ghost hint */
+    { cols: 4, rows: 3, ghost: false }, /* Stage 8: 12 pieces, no hint */
+    { cols: 4, rows: 4, ghost: false }, /* Stage 9: 16 pieces, no hint */
+    { cols: 5, rows: 4, ghost: false }  /* Stage 10+: 20 pieces, no hint */
   ];
 
   var stage = 0;
@@ -58,6 +71,8 @@
 
   var state = "play"; /* "play", "shimmer", "celebrate" */
   var stateT = 0;
+  var starLanded = false;
+  var starPopT = 0;
 
   /* Layout rects */
   var board = { x: 0, y: 0, w: 300, h: 300, cellW: 150, cellH: 150 };
@@ -111,13 +126,14 @@
 
   function repositionPieces() {
     var i, p;
-    var landscape = W >= H;
-    var tCols = landscape ? 2 : (pieces.length <= 4 ? 2 : 3);
-    var tRows = Math.ceil(pieces.length / tCols);
+    var n = Math.max(1, pieces.length);
+    var trayAspect = (tray.w - 28) / Math.max(1, tray.h - 28);
+    var tCols = Math.max(2, Math.min(n, Math.round(Math.sqrt(n * trayAspect))));
+    var tRows = Math.ceil(n / tCols);
     var slotW = (tray.w - 28) / tCols;
     var slotH = (tray.h - 28) / tRows;
 
-    var baseScale = Math.min(0.82, Math.min((slotW * 0.72) / board.cellW, (slotH * 0.72) / board.cellH));
+    var baseScale = Math.min(0.84, Math.min((slotW * 0.72) / board.cellW, (slotH * 0.72) / board.cellH));
 
     for (i = 0; i < pieces.length; i++) {
       p = pieces[i];
@@ -145,8 +161,9 @@
   /* --------------------------------------------------- offscreen portrait */
 
   function renderPortrait(animalName) {
-    var pw = cols * 240;
-    var ph = rows * 240;
+    var cellPx = Math.min(240, Math.floor(960 / Math.max(cols, rows)));
+    var pw = cols * cellPx;
+    var ph = rows * cellPx;
     artCanvas.width = pw;
     artCanvas.height = ph;
 
@@ -290,18 +307,20 @@
     scene.stopCelebration();
     state = "play";
     stateT = 0;
+    starLanded = false;
+    starPopT = 0;
     dragging = null;
     selectedPiece = null;
 
     if (advance) {
       stageDone++;
-      if (stageDone >= PUZZLES_PER_STAGE) {
+      if (stageDone >= starsForStage(stage)) {
         stageDone = 0;
-        if (stage < STAGES.length - 1) stage++;
+        stage++;
       }
     }
 
-    var cfg = STAGES[stage];
+    var cfg = STAGES[Math.min(stage, STAGES.length - 1)];
     cols = cfg.cols;
     rows = cfg.rows;
     showGhost = cfg.ghost;
@@ -511,22 +530,36 @@
       }
     }
 
+    if (starPopT > 0) starPopT = Math.max(0, starPopT - dt);
+
     if (state === "shimmer") {
       stateT += dt;
       if (stateT >= 0.9) {
         state = "celebrate";
         stateT = 0;
+        starLanded = false;
         GGAudio.cheer();
+        var bw = badgeWidth(stage);
+        var targetX = W * 0.5 - bw * 0.5 + 76 + stageDone * 38;
         scene.celebrate({
           animal: currentAnimal,
           x: board.x,
           y: board.y,
-          duration: 2.7
+          duration: 2.9,
+          starTarget: {
+            x: targetX,
+            y: 40,
+            r: 15,
+            onLand: function () {
+              starLanded = true;
+              starPopT = 0.4;
+            }
+          }
         });
       }
     } else if (state === "celebrate") {
       stateT += dt;
-      if (stateT >= 2.8) {
+      if (stateT >= 3.35) {
         startRound(true);
       }
     }
@@ -686,10 +719,11 @@
     ctx.closePath();
   }
 
-  /* Stage number and three stars, matching Spell the Animal. */
+  /* Stage number and stars (3 for L1-2, 4 for L3-4, 5 for L5+). */
   function drawProgress() {
-    var w = 176, h = 48, cx = W * 0.5, cy = 40;
-    var got = stageDone + (state !== "play" ? 1 : 0);
+    var total = starsForStage(stage);
+    var w = badgeWidth(stage), h = 48, cx = W * 0.5, cy = 40;
+    var got = stageDone + (starLanded ? 1 : 0);
 
     ctx.save();
     ctx.fillStyle = "rgba(255,253,245,0.92)";
@@ -705,8 +739,9 @@
     ctx.textBaseline = "middle";
     ctx.fillText(String(stage + 1), cx - w * 0.5 + 30, cy + 1);
 
-    for (var i = 0; i < PUZZLES_PER_STAGE; i++) {
-      starShape(cx - w * 0.5 + 76 + i * 38, cy, 15);
+    for (var i = 0; i < total; i++) {
+      var pop = (i === stageDone && starLanded && starPopT > 0) ? 1 + 0.55 * Math.sin((starPopT / 0.4) * Math.PI) : 1;
+      starShape(cx - w * 0.5 + 76 + i * 38, cy, 15 * pop);
       ctx.fillStyle = i < got ? "#ffd93d" : "rgba(200,170,120,0.3)";
       ctx.fill();
       ctx.strokeStyle = i < got ? "#e08a00" : "rgba(160,120,70,0.5)";

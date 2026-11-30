@@ -28,6 +28,16 @@ for (const [cols, rows] of [[4, 3], [7, 5], [12, 7], [3, 12]]) {
     for (let i = 1; i < p.length; i++) assert.ok(M.neighbors(m, p[i - 1]).includes(p[i]));
     for (let c = 0; c < cols * rows; c++) assert.ok(M.path(m, start, c), "every cell reachable");
     assert.ok(M.deadEnds(m).length >= 1);
+
+    // Keys & doors must be sequentially solvable on every maze.
+    const pairs = M.placeKeysAndDoors(m, start, home, cols >= 7 ? 3 : 1);
+    assert.ok(pairs.length >= 1, "at least one key/door pair placed");
+    const locked = pairs.map((kd) => ({ a: kd.doorA, b: kd.doorB }));
+    for (let k = 0; k < pairs.length; k++) {
+      const reach = M.reachableWithout(m, start, locked.slice(k));
+      assert.ok(reach.includes(pairs[k].keyCell), "key must be reachable before its door");
+      assert.ok(!reach.includes(home), "home must be blocked until all doors open");
+    }
   }
 }
-console.log("✓ Animal Maze makes perfect mazes with a path home.");
+console.log("✓ Animal Maze makes perfect mazes with solvable keys & doors.");

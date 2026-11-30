@@ -111,6 +111,12 @@
 
   /* --------------------------------------------------------------- state */
 
+  var TOYS_PER_STAGE = 3;
+  var stage = 0;
+  var stageDone = 0;
+  var starLanded = false;
+  var starPopT = 0;
+
   var roundNum = 0;
   var toyOrder = [];
   var currentToy = null;
@@ -131,16 +137,16 @@
   function computeLayout() {
     var landscape = W >= H;
     if (landscape) {
-      var topPad = 24;
-      var trayH = Math.min(156, H * 0.26);
+      var topPad = 76;
+      var trayH = Math.min(148, H * 0.25);
       tray.w = Math.min(W * 0.86, 860);
       tray.h = trayH;
       tray.x = W * 0.5;
-      tray.y = H - trayH * 0.5 - 16;
+      tray.y = H - trayH * 0.5 - 14;
 
-      var availH = H - trayH - topPad - 36;
-      board.h = Math.min(availH, 380);
-      board.w = Math.min(W * 0.62, board.h * 1.35);
+      var availH = H - trayH - topPad - 28;
+      board.h = Math.min(availH, 340);
+      board.w = Math.min(W * 0.62, board.h * 1.38);
       board.x = W * 0.5;
       board.y = topPad + availH * 0.5;
     } else {
@@ -215,18 +221,30 @@
   }
 
   function startFresh() {
+    stage = 0;
+    stageDone = 0;
     roundNum = 0;
     buildToyOrder();
-    startRound();
+    startRound(false);
   }
 
-  function startRound() {
+  function startRound(advance) {
     scene.stopCelebration();
     state = "play";
     stateT = 0;
+    starLanded = false;
+    starPopT = 0;
     dragging = null;
     selectedPiece = null;
     aliveParticles = [];
+
+    if (advance) {
+      stageDone++;
+      if (stageDone >= TOYS_PER_STAGE) {
+        stageDone = 0;
+        stage++;
+      }
+    }
 
     if (roundNum >= toyOrder.length) {
       var all = TOYS.slice();
@@ -236,8 +254,8 @@
     currentToy = toyOrder[roundNum];
     roundNum++;
 
-    var showColorHints = roundNum <= 2;
-    var addDecoys = roundNum >= 5;
+    var showColorHints = stage === 0;
+    var addDecoys = stage >= 2;
 
     slots = [];
     pieces = [];
@@ -383,16 +401,69 @@
     }
   }
 
+  function toyTakesOff() {
+    if (!currentToy) return false;
+    var id = currentToy.id;
+    return id === "rocket" || id === "train" || id === "sailboat" || id === "butterfly";
+  }
+
+  function starFlightPos(t) {
+    var morphDur = 0.44;
+    var flyDur = 0.68;
+    var sx = board.x, sy = board.y;
+    var tx = W * 0.5 - 176 * 0.5 + 76 + stageDone * 38;
+    var ty = 40;
+    var startR = Math.min(W, H) * 0.16;
+    var endR = 15;
+    if (t < morphDur) {
+      var u = Math.max(0, Math.min(1, t / morphDur));
+      var pop = u < 0.7 ? (u / 0.7) * 1.18 : 1.18 - ((u - 0.7) / 0.3) * 0.18;
+      return { x: sx, y: sy, r: startR * pop, rot: (1 - u) * -Math.PI * 1.2 };
+    }
+    var v = Math.max(0, Math.min(1, (t - morphDur) / flyDur));
+    var e = v < 0.5 ? 4 * v * v * v : 1 - Math.pow(-2 * v + 2, 3) / 2;
+    var arcX = Math.sin(v * Math.PI) * (sx < tx ? -45 : 45);
+    var arcY = -Math.sin(v * Math.PI) * 30;
+    return {
+      x: sx + (tx - sx) * e + arcX,
+      y: sy + (ty - sy) * e + arcY,
+      r: startR + (endR - startR) * e,
+      rot: v * Math.PI * 2.5
+    };
+  }
+
+  function drawBigGoldStar(x, y, r, rot) {
+    if (r <= 1) return;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rot);
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 1.38, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(255, 232, 110, 0.34)";
+    ctx.fill();
+    starShape(0, 0, r);
+    ctx.fillStyle = "#ffd93d";
+    ctx.fill();
+    ctx.strokeStyle = "#e08a00";
+    ctx.lineWidth = Math.max(2.5, r * 0.12);
+    ctx.lineJoin = "round";
+    ctx.stroke();
+    starShape(-r * 0.1, -r * 0.12, r * 0.45);
+    ctx.fillStyle = "rgba(255, 255, 235, 0.75)";
+    ctx.fill();
+    ctx.restore();
+  }
+
   function triggerToyAlive() {
     state = "alive";
     stateT = 0;
     dragging = null;
     selectedPiece = null;
+    GGAudio.cheer();
     GGAudio.sparkle();
     if (currentToy.id === "rocket") GGAudio.whoosh();
     else if (currentToy.id === "train") { GGAudio.toot(); GGAudio.chug(); }
     else if (currentToy.id === "sailboat") GGAudio.toot();
-    else GGAudio.cheer();
     scene.confetti(board.x, board.y);
   }
 
@@ -535,31 +606,54 @@
       }
     }
 
+    if (starPopT > 0) starPopT = Math.max(0, starPopT - dt);
+
     if (state === "alive") {
       stateT += dt;
-      /* Emit toy-specific alive particles (rocket flame, train steam, castle fireworks) */
-      if (Math.random() < dt * 22) {
+      /* Emit toy-specific exhaust / steam / sparkle trail */
+      if (Math.random() < dt * 28) {
         if (currentToy.id === "rocket") {
-          var rise = Math.pow(Math.max(0, stateT - 0.15), 2) * H * 0.55;
+          var rise = Math.pow(Math.max(0, stateT - 0.12), 2) * H * 0.95;
           aliveParticles.push({
-            x: board.x + rand(-22, 22),
-            y: board.y + board.unit * 0.55 - rise,
+            x: board.x + rand(-24, 24),
+            y: Math.min(board.y + board.unit * 0.4, board.y + board.unit * 0.55 - rise * 0.55),
             vx: rand(-35, 35),
-            vy: rand(80, 180),
-            r: rand(10, 22),
-            color: pick(["#ff5468", "#ff9f2e", "#ffe14a", "#5ce6ff", "#b07aff"]),
-            life: 0, maxLife: 0.65
+            vy: rand(40, 120),
+            r: rand(14, 26),
+            color: pick(["#ff5468", "#ff9f2e", "#ffe14a", "#fff4b8", "#5ce6ff"]),
+            life: 0, maxLife: 1.1
           });
         } else if (currentToy.id === "train") {
-          var slide = stateT * W * 0.24;
+          var slide = stateT * W * 0.52;
           aliveParticles.push({
-            x: board.x - board.unit * 0.34 + slide,
-            y: board.y - board.unit * 0.45,
+            x: board.x + rand(-30, 30) + slide * 0.35,
+            y: board.y + rand(-35, 10),
             vx: rand(-20, 10),
-            vy: rand(-90, -45),
+            vy: rand(-55, -20),
+            r: rand(16, 28),
+            color: pick(["#fffdf8", "#fff4cc", "#ffe8a0"]),
+            life: 0, maxLife: 1.15
+          });
+        } else if (currentToy.id === "sailboat") {
+          var sailX = stateT * W * 0.52;
+          aliveParticles.push({
+            x: board.x + rand(-26, 26) + sailX * 0.3,
+            y: board.y + rand(-10, 30),
+            vx: rand(-35, 15),
+            vy: rand(-30, 15),
             r: rand(12, 22),
-            color: "#fffdf8",
-            life: 0, maxLife: 0.85
+            color: pick(["#8ee8ff", "#fffef8", "#ffe14a"]),
+            life: 0, maxLife: 1.1
+          });
+        } else if (currentToy.id === "butterfly") {
+          aliveParticles.push({
+            x: board.x + rand(-35, 35),
+            y: board.y + rand(-35, 25),
+            vx: rand(-35, 35),
+            vy: rand(-45, 15),
+            r: rand(10, 20),
+            color: pick(["#ff8ad8", "#ffe14a", "#a8f0ff", "#fffdf8"]),
+            life: 0, maxLife: 1.1
           });
         } else {
           aliveParticles.push({
@@ -567,27 +661,53 @@
             y: board.y + rand(-board.unit * 0.7, board.unit * 0.5),
             vx: rand(-45, 45),
             vy: rand(-90, -25),
-            r: rand(7, 14),
+            r: rand(8, 16),
             color: pick(["#ffe14a", "#ff6ea8", "#5ce6ff", "#ffffff"]),
-            life: 0, maxLife: 0.7
+            life: 0, maxLife: 0.75
           });
         }
       }
-      if (stateT >= 1.55) {
-        state = "celebrate";
+      if (stateT >= 1.45) {
+        state = "star";
         stateT = 0;
-        GGAudio.cheer();
-        scene.celebrate({
-          animal: pick(GGAnimals.names),
-          x: board.x,
-          y: board.y,
-          duration: 2.6
+        starLanded = false;
+        GGAudio.whoosh();
+        scene.sparkle(board.x, board.y);
+        scene.confetti(board.x, board.y);
+      }
+    } else if (state === "star") {
+      stateT += dt;
+      /* Swirl leftover exhaust puffs inward into the forming star! */
+      if (stateT < 0.44) {
+        for (i = 0; i < aliveParticles.length; i++) {
+          var ep = aliveParticles[i];
+          ep.x += (board.x - ep.x) * Math.min(1, dt * 10);
+          ep.y += (board.y - ep.y) * Math.min(1, dt * 10);
+          ep.vx *= 0.85;
+          ep.vy *= 0.85;
+        }
+      } else if (stateT < 1.12 && Math.random() < dt * 28) {
+        /* Shimmering trail behind the flying star */
+        var fp = starFlightPos(stateT);
+        aliveParticles.push({
+          x: fp.x + rand(-8, 8),
+          y: fp.y + rand(-8, 8),
+          vx: rand(-20, 20),
+          vy: rand(-15, 25),
+          r: rand(5, 11),
+          color: pick(["#fffef0", "#ffd93d", "#ffe97a"]),
+          life: 0, maxLife: 0.38
         });
       }
-    } else if (state === "celebrate") {
-      stateT += dt;
-      if (stateT >= 2.7) {
-        startRound();
+      if (!starLanded && stateT >= 1.12) {
+        starLanded = true;
+        starPopT = 0.42;
+        var landX = W * 0.5 - 176 * 0.5 + 76 + stageDone * 38;
+        scene.sparkle(landX, 40);
+        GGAudio.sparkle();
+      }
+      if (stateT >= 1.62) {
+        startRound(true);
       }
     }
 
@@ -848,8 +968,51 @@
     ctx.restore();
   }
 
+  function starShape(x, y, r) {
+    ctx.beginPath();
+    for (var i = 0; i < 10; i++) {
+      var a = -Math.PI / 2 + (i * Math.PI) / 5;
+      var rr = i % 2 ? r * 0.45 : r;
+      if (i === 0) ctx.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+      else ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+    }
+    ctx.closePath();
+  }
+
+  /* Stage number and three stars, matching Spell the Animal & Zoo Jigsaw. */
+  function drawProgress() {
+    var w = 176, h = 48, cx = W * 0.5, cy = 40;
+    var got = stageDone + (starLanded ? 1 : 0);
+
+    ctx.save();
+    ctx.fillStyle = "rgba(255,253,245,0.92)";
+    drawRoundedRect(cx, cy, w, h, 24);
+    ctx.fill();
+    ctx.strokeStyle = "#e0a040";
+    ctx.lineWidth = 4;
+    ctx.stroke();
+
+    ctx.fillStyle = "#8a3a00";
+    ctx.font = "900 30px 'Avenir Next', 'Segoe UI', system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(String(stage + 1), cx - w * 0.5 + 30, cy + 1);
+
+    for (var i = 0; i < TOYS_PER_STAGE; i++) {
+      var pop = (i === stageDone && starLanded && starPopT > 0) ? 1 + 0.55 * Math.sin((starPopT / 0.4) * Math.PI) : 1;
+      starShape(cx - w * 0.5 + 76 + i * 38, cy, 15 * pop);
+      ctx.fillStyle = i < got ? "#ffd93d" : "rgba(200,170,120,0.3)";
+      ctx.fill();
+      ctx.strokeStyle = i < got ? "#e08a00" : "rgba(160,120,70,0.5)";
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   function render() {
     scene.draw(ctx);
+    drawProgress();
 
     /* Wooden blueprint board & tray */
     if (state === "play") {
@@ -869,23 +1032,24 @@
       }
     }
 
-    /* Alive-mode transform for the completed toy! */
+    /* Alive / morph-to-star transform for the completed toy! */
+    var drawToy = true;
     ctx.save();
     if (state === "alive") {
       var ax = 0, ay = 0, arot = 0, ascale = 1;
       if (currentToy.id === "rocket") {
-        ay = -Math.pow(Math.max(0, stateT - 0.15), 2) * H * 0.55;
+        ay = -Math.pow(Math.max(0, stateT - 0.12), 2) * H * 0.95;
         ax = Math.sin(stateT * 38) * (stateT < 0.25 ? 6 : 2);
       } else if (currentToy.id === "sailboat") {
-        ax = stateT * W * 0.26;
+        ax = stateT * W * 0.55;
         ay = Math.sin(stateT * 7) * 14;
         arot = Math.sin(stateT * 7) * 0.08;
       } else if (currentToy.id === "butterfly") {
-        ax = Math.sin(stateT * 4.5) * W * 0.14;
-        ay = -stateT * H * 0.14 + Math.sin(stateT * 9) * 18;
+        ax = Math.sin(stateT * 4.5) * W * 0.18 + stateT * W * 0.32;
+        ay = -stateT * H * 0.45 + Math.sin(stateT * 9) * 18;
         arot = Math.sin(stateT * 5) * 0.12;
       } else if (currentToy.id === "train") {
-        ax = stateT * W * 0.24;
+        ax = stateT * W * 0.55;
         ay = -Math.abs(Math.sin(stateT * 12)) * 10;
       } else {
         ay = -Math.abs(Math.sin(stateT * 8)) * 28;
@@ -895,10 +1059,26 @@
       ctx.rotate(arot);
       ctx.scale(ascale, ascale);
       ctx.translate(-board.x, -board.y);
+    } else if (state === "star") {
+      if (toyTakesOff()) {
+        drawToy = false; /* Already launched offscreen — its exhaust turns into the star! */
+      } else {
+        /* Robot / Castle spins and shrinks directly into the star! */
+        var mu = Math.min(1, stateT / 0.36);
+        var ms = Math.max(0, 1 - mu);
+        if (ms <= 0.02) {
+          drawToy = false;
+        } else {
+          ctx.translate(board.x, board.y);
+          ctx.rotate(mu * Math.PI * 1.4);
+          ctx.scale(ms, ms);
+          ctx.translate(-board.x, -board.y);
+        }
+      }
     }
 
     /* Draw placed pieces in blueprint order so overlapping parts layer right */
-    if (state !== "celebrate") {
+    if (drawToy) {
       for (i = 0; i < slots.length; i++) {
         s = slots[i];
         if (!s.filled) continue;
@@ -912,7 +1092,7 @@
     }
     ctx.restore();
 
-    /* Alive particles (rocket exhaust, train steam, sparkles) */
+    /* Exhaust / steam / sparkle trail particles */
     for (i = 0; i < aliveParticles.length; i++) {
       var ap = aliveParticles[i];
       var aAlpha = Math.max(0, 1 - ap.life / ap.maxLife);
@@ -923,6 +1103,12 @@
       ctx.arc(ap.x, ap.y, ap.r * (0.6 + 0.5 * (ap.life / ap.maxLife)), 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
+    }
+
+    /* Big golden star emerging from exhaust (or robot/castle) and flying to the progress bar */
+    if (state === "star" && !starLanded) {
+      var fp = starFlightPos(stateT);
+      drawBigGoldStar(fp.x, fp.y, fp.r, fp.rot);
     }
 
     /* Draw loose tray / dragged pieces on top */

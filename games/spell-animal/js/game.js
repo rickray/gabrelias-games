@@ -41,6 +41,7 @@
   var slots = [], tiles = [], next = 0;
   var animalX = 0, animalY = 0, animalScale = 1, animalHop = 0;
   var busy = false, finishT = -1, celebrated = false;
+  var starLanded = false, starPopT = 0;
   var lastInteraction = 0;
 
   function prompt() {
@@ -131,6 +132,8 @@
 
   function finishWord() {
     celebrated = true;
+    starLanded = false;
+    starPopT = 0;
     GGAudio.cheer();
     GGAudio.sparkle();
     GGAudio.animal(animal);
@@ -139,11 +142,29 @@
       GGAudio.say(id);
       GGAudio.say("Great spelling!", { interrupt: false });
     }, 900);
-    scene.celebrate({ animal: animal, x: animalX, y: animalY, duration: 3 });
+    var targetX = W / 2 - 176 / 2 + 76 + done * 38;
+    var targetY = 16 + 24;
+    scene.celebrate({
+      animal: animal,
+      x: animalX,
+      y: animalY,
+      duration: 3.1,
+      starTarget: {
+        x: targetX,
+        y: targetY,
+        r: 15,
+        onLand: function () {
+          starLanded = true;
+          starPopT = 0.4;
+        }
+      }
+    });
     for (var i = 0; i < slots.length; i++) scene.sparkle(slots[i].x, slots[i].y);
   }
 
   function afterCelebration() {
+    starLanded = false;
+    starPopT = 0;
     done++;
     var levelUp = false;
     if (done >= WORDS_PER_STAGE) {
@@ -196,11 +217,12 @@
       if (t.mode === "wiggle" && t.t > 0.45) t.mode = "idle";
     }
     animalHop = Math.max(0, animalHop - dt * 2.5);
+    starPopT = Math.max(0, starPopT - dt);
 
     if (finishT >= 0) {
       finishT += dt;
       if (finishT > 0.45 && !celebrated) finishWord();
-      if (finishT > 3.6) afterCelebration();
+      if (finishT > 3.95) afterCelebration();
       return;
     }
 
@@ -308,7 +330,7 @@
   /* Level number and three stars, one per word in this stage. */
   function drawProgress() {
     var w = 176, h = 48, x = W / 2 - w / 2, y = 16;
-    var got = done + (celebrated ? 1 : 0);
+    var got = done + (starLanded ? 1 : 0);
     ctx.fillStyle = "rgba(255,253,245,0.92)";
     roundRect(x, y, w, h, 24);
     ctx.fill();
@@ -320,7 +342,8 @@
     letter(String(stage + 1), 30, "#8a3a00", 1);
     ctx.restore();
     for (var i = 0; i < WORDS_PER_STAGE; i++) {
-      starShape(x + 76 + i * 38, y + h / 2, 15);
+      var pop = (i === done && starLanded && starPopT > 0) ? 1 + 0.55 * Math.sin((starPopT / 0.4) * Math.PI) : 1;
+      starShape(x + 76 + i * 38, y + h / 2, 15 * pop);
       ctx.fillStyle = i < got ? "#ffd93d" : "rgba(200,170,120,0.3)";
       ctx.fill();
       ctx.strokeStyle = i < got ? "#e08a00" : "rgba(160,120,70,0.5)";

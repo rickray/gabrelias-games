@@ -440,6 +440,11 @@
         }
       }
 
+      var starTarget = opts.starTarget || null;
+      var morphDur = starTarget ? 0.42 : 0;
+      var flyDur = starTarget ? 0.68 : 0;
+      var morphStart = starTarget ? Math.max(0.8, dur - morphDur - flyDur) : dur + 1;
+
       cel = {
         t: 0,
         duration: dur,
@@ -447,6 +452,13 @@
         cannonT: 0,
         hero: hero,
         sides: sides,
+        starTarget: starTarget,
+        morphStart: morphStart,
+        morphDur: morphDur,
+        flyDur: flyDur,
+        morphBurst: false,
+        starLanded: false,
+        trailT: 0,
         shockwaves: [{
           x: W * 0.5,
           y: H * 0.46,
@@ -501,7 +513,8 @@
       cel.auraAngle += dt * 1.4;
       cel.cannonT += dt;
 
-      if (cel.cannonT >= 0.42 && cel.t < cel.duration - 0.5) {
+      var cannonStop = cel.starTarget ? cel.morphStart - 0.15 : cel.duration - 0.5;
+      if (cel.cannonT >= 0.42 && cel.t < cannonStop) {
         cel.cannonT = 0;
         fireCelebrationCannon();
         if (cel.shockwaves.length < 3) {
@@ -513,6 +526,34 @@
             life: 0,
             maxLife: 1.0,
             color: pick(["rgba(255, 235, 90, 0.8)", "rgba(255, 130, 200, 0.75)", "rgba(110, 225, 255, 0.75)"])
+          });
+        }
+      }
+
+      if (cel.starTarget && !cel.morphBurst && cel.t >= cel.morphStart) {
+        cel.morphBurst = true;
+        sparkle(W * 0.5, H * 0.46);
+        confetti(W * 0.5, H * 0.46);
+        if (global.GGAudio && global.GGAudio.whoosh) global.GGAudio.whoosh();
+      }
+
+      /* Golden sparkle trail while the big star flies to the progress bar */
+      if (cel.starTarget && cel.t >= cel.morphStart + cel.morphDur) {
+        cel.trailT += dt;
+        if (cel.trailT >= 0.04) {
+          cel.trailT = 0;
+          var pos = flyingStarPos();
+          cel.stars.push({
+            x: pos.x + rand(-10, 10),
+            y: pos.y + rand(-10, 10),
+            vx: rand(-25, 25),
+            vy: rand(-20, 35),
+            r: rand(6, 13),
+            rot: rand(0, TWO_PI),
+            vrot: rand(-6, 6),
+            color: pick(["#fffef0", "#ffd93d", "#ffe97a"]),
+            life: 0,
+            maxLife: 0.42
           });
         }
       }
@@ -548,32 +589,112 @@
       }
 
       if (cel.t >= cel.duration) {
+        if (cel.starTarget && !cel.starLanded) {
+          cel.starLanded = true;
+          sparkle(cel.starTarget.x, cel.starTarget.y);
+          if (global.GGAudio && global.GGAudio.sparkle) global.GGAudio.sparkle();
+          if (cel.starTarget.onLand) cel.starTarget.onLand();
+        }
         cel = null;
       }
     }
 
+    function flyingStarPos() {
+      var st = cel.starTarget;
+      var flyStart = cel.morphStart + cel.morphDur;
+      var sx = W * 0.5, sy = H * 0.46;
+      var startR = Math.min(W, H) * 0.16;
+      var endR = st.r || 15;
+      if (cel.t < flyStart) {
+        var u = Math.max(0, Math.min(1, (cel.t - cel.morphStart) / cel.morphDur));
+        /* Overshoot pop: 0 -> 1.18 -> 1.0 */
+        var pop = u < 0.7 ? (u / 0.7) * 1.18 : 1.18 - ((u - 0.7) / 0.3) * 0.18;
+        return { x: sx, y: sy, r: startR * pop, rot: (1 - u) * -Math.PI * 1.2 };
+      }
+      var v = Math.max(0, Math.min(1, (cel.t - flyStart) / cel.flyDur));
+      /* Smooth cubic ease-in-out */
+      var e = v < 0.5 ? 4 * v * v * v : 1 - Math.pow(-2 * v + 2, 3) / 2;
+      var arcX = Math.sin(v * Math.PI) * (sx < st.x ? -45 : 45);
+      var arcY = -Math.sin(v * Math.PI) * 32;
+      return {
+        x: sx + (st.x - sx) * e + arcX,
+        y: sy + (st.y - sy) * e + arcY,
+        r: startR + (endR - startR) * e,
+        rot: v * Math.PI * 2.5
+      };
+    }
+
+    function drawGoldStar(ctx, x, y, r, rot) {
+      if (r <= 1) return;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rot);
+      /* Warm halo */
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 1.35, 0, TWO_PI);
+      ctx.fillStyle = "rgba(255, 232, 110, 0.32)";
+      ctx.fill();
+      /* 5-point star */
+      ctx.beginPath();
+      for (var k = 0; k < 10; k++) {
+        var a = -Math.PI * 0.5 + (k * Math.PI) / 5;
+        var rr = k % 2 ? r * 0.45 : r;
+        if (k === 0) ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
+        else ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+      }
+      ctx.closePath();
+      ctx.fillStyle = "#ffd93d";
+      ctx.fill();
+      ctx.strokeStyle = "#e08a00";
+      ctx.lineWidth = Math.max(2.5, r * 0.12);
+      ctx.lineJoin = "round";
+      ctx.stroke();
+      /* Inner gleam */
+      ctx.beginPath();
+      for (k = 0; k < 10; k++) {
+        a = -Math.PI * 0.5 + (k * Math.PI) / 5;
+        rr = (k % 2 ? r * 0.45 : r) * 0.45;
+        if (k === 0) ctx.moveTo(-r * 0.1 + Math.cos(a) * rr, -r * 0.12 + Math.sin(a) * rr);
+        else ctx.lineTo(-r * 0.1 + Math.cos(a) * rr, -r * 0.12 + Math.sin(a) * rr);
+      }
+      ctx.closePath();
+      ctx.fillStyle = "rgba(255, 255, 235, 0.75)";
+      ctx.fill();
+      ctx.restore();
+    }
+
     function drawCelebration(ctx) {
       if (!cel) return;
-      var fade = cel.t > cel.duration - 0.3 ? Math.max(0, (cel.duration - cel.t) / 0.3) : 1;
+      var hasStar = !!cel.starTarget;
+      var fade = (!hasStar && cel.t > cel.duration - 0.3) ? Math.max(0, (cel.duration - cel.t) / 0.3) : 1;
       if (fade <= 0.01) return;
+
+      /* During morph/fly, fade out the sunburst & side animals so eyes track the star */
+      var partyAlpha = fade;
+      if (hasStar && cel.t >= cel.morphStart) {
+        partyAlpha = Math.max(0, 1 - (cel.t - cel.morphStart) / cel.morphDur) * fade;
+      }
 
       var i, k, sw, sa, sp;
       ctx.save();
-      ctx.globalAlpha = fade;
+      ctx.globalAlpha = partyAlpha;
 
       /* Warm celebratory radial pulse */
-      var pulse = Math.sin(cel.t * 8) * 0.5 + 0.5;
-      var flashGrad = ctx.createRadialGradient(W * 0.5, H * 0.46, 20, W * 0.5, H * 0.46, Math.max(W, H) * 0.7);
-      flashGrad.addColorStop(0, "rgba(255, 240, 150, " + (0.34 * pulse) + ")");
-      flashGrad.addColorStop(0.5, "rgba(255, 180, 220, " + (0.18 * pulse) + ")");
-      flashGrad.addColorStop(1, "rgba(255, 255, 255, 0)");
-      ctx.fillStyle = flashGrad;
-      ctx.fillRect(0, 0, W, H);
+      if (partyAlpha > 0.01) {
+        var pulse = Math.sin(cel.t * 8) * 0.5 + 0.5;
+        var flashGrad = ctx.createRadialGradient(W * 0.5, H * 0.46, 20, W * 0.5, H * 0.46, Math.max(W, H) * 0.7);
+        flashGrad.addColorStop(0, "rgba(255, 240, 150, " + (0.34 * pulse) + ")");
+        flashGrad.addColorStop(0.5, "rgba(255, 180, 220, " + (0.18 * pulse) + ")");
+        flashGrad.addColorStop(1, "rgba(255, 255, 255, 0)");
+        ctx.fillStyle = flashGrad;
+        ctx.fillRect(0, 0, W, H);
+      }
 
       /* Expanding shockwaves */
       for (i = 0; i < cel.shockwaves.length; i++) {
         sw = cel.shockwaves[i];
-        var swAlpha = Math.max(0, 1 - sw.life / sw.maxLife) * 0.8 * fade;
+        var swAlpha = Math.max(0, 1 - sw.life / sw.maxLife) * 0.8 * partyAlpha;
+        if (swAlpha <= 0.01) continue;
         ctx.save();
         ctx.strokeStyle = sw.color;
         ctx.lineWidth = Math.max(1, 14 * (1 - sw.life / sw.maxLife));
@@ -585,28 +706,30 @@
       }
 
       /* Rotating 14-ray golden/pink sunburst aura */
-      ctx.save();
-      ctx.translate(W * 0.5, H * 0.46);
-      ctx.rotate(cel.auraAngle);
-      var rayCount = 14;
-      var rayLen = Math.max(W, H) * 0.55;
-      var rayW = rayLen * 0.12;
-      for (k = 0; k < rayCount; k++) {
+      if (partyAlpha > 0.01) {
         ctx.save();
-        ctx.rotate((k / rayCount) * TWO_PI);
-        ctx.beginPath();
-        ctx.moveTo(-rayW * 0.4, 0);
-        ctx.lineTo(0, rayLen);
-        ctx.lineTo(rayW * 0.4, 0);
-        ctx.closePath();
-        ctx.fillStyle = k % 2 === 0 ? "rgba(255, 225, 60, 0.28)" : "rgba(255, 120, 200, 0.22)";
-        ctx.fill();
+        ctx.translate(W * 0.5, H * 0.46);
+        ctx.rotate(cel.auraAngle);
+        var rayCount = 14;
+        var rayLen = Math.max(W, H) * 0.55;
+        var rayW = rayLen * 0.12;
+        for (k = 0; k < rayCount; k++) {
+          ctx.save();
+          ctx.rotate((k / rayCount) * TWO_PI);
+          ctx.beginPath();
+          ctx.moveTo(-rayW * 0.4, 0);
+          ctx.lineTo(0, rayLen);
+          ctx.lineTo(rayW * 0.4, 0);
+          ctx.closePath();
+          ctx.fillStyle = k % 2 === 0 ? "rgba(255, 225, 60, 0.28)" : "rgba(255, 120, 200, 0.22)";
+          ctx.fill();
+          ctx.restore();
+        }
         ctx.restore();
       }
-      ctx.restore();
 
       /* Side cheer-squad animals */
-      if (global.GGAnimals) {
+      if (global.GGAnimals && partyAlpha > 0.01) {
         for (i = 0; i < cel.sides.length; i++) {
           sa = cel.sides[i];
           var bounceHop = -Math.abs(Math.sin(cel.t * 8 + sa.bouncePhase)) * (H * 0.08);
@@ -617,22 +740,32 @@
           ctx.restore();
         }
 
-        /* Superstar center hero animal */
+        /* Superstar center hero animal (spins & shrinks away during morph) */
         if (cel.hero) {
           var ca = cel.hero;
           var heroBounce = -Math.abs(Math.sin(ca.bounceT * 2)) * (H * 0.06);
           var heroSquash = 1 + Math.sin(ca.bounceT * 4) * 0.08;
           var heroStretch = 1 - Math.sin(ca.bounceT * 4) * 0.06;
-          ctx.save();
-          ctx.translate(ca.x, ca.y + heroBounce);
-          ctx.scale(heroSquash, heroStretch);
-          ctx.rotate(Math.sin(ca.bounceT * 2) * 0.08);
-          global.GGAnimals.draw(ctx, ca.name, 0, 0, ca.scale, cel.t * 3.5, "happy");
-          ctx.restore();
+          var morphSpin = 0;
+          var morphShrink = 1;
+          if (hasStar && cel.t >= cel.morphStart) {
+            var mu = Math.min(1, (cel.t - cel.morphStart) / (cel.morphDur * 0.75));
+            morphShrink = Math.max(0, 1 - mu);
+            morphSpin = mu * Math.PI * 1.4;
+          }
+          if (morphShrink > 0.02) {
+            ctx.save();
+            ctx.translate(ca.x, ca.y + heroBounce * morphShrink);
+            ctx.scale(heroSquash * morphShrink, heroStretch * morphShrink);
+            ctx.rotate(Math.sin(ca.bounceT * 2) * 0.08 + morphSpin);
+            global.GGAnimals.draw(ctx, ca.name, 0, 0, ca.scale, cel.t * 3.5, "happy");
+            ctx.restore();
+          }
         }
       }
 
-      /* Shimmering 4-point star sparkles */
+      /* Shimmering 4-point star sparkles (keep full alpha during star flight!) */
+      ctx.globalAlpha = fade;
       for (i = 0; i < cel.stars.length; i++) {
         sp = cel.stars[i];
         var spAlpha = Math.max(0, 1 - sp.life / sp.maxLife) * fade;
@@ -651,6 +784,12 @@
         ctx.closePath();
         ctx.fill();
         ctx.restore();
+      }
+
+      /* Big golden star that emerges from the animal and flies to the star display! */
+      if (hasStar && cel.t >= cel.morphStart) {
+        var fp = flyingStarPos();
+        drawGoldStar(ctx, fp.x, fp.y, fp.r, fp.rot);
       }
 
       ctx.restore();
